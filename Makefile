@@ -25,8 +25,10 @@ SOURCES := $(call rwildcard,$(SRC_DIR),*.java)
 
 all: build
 
+# Catatan: Makefile ini sengaja tidak memakai mkdir/rm supaya jalan di
+# PowerShell/cmd maupun Git Bash. javac -d otomatis membuat folder output.
+
 build: $(SOURCES)
-	@mkdir -p $(OUT)
 	$(JAVAC) $(JFLAGS) -d $(OUT) $(SOURCES)
 
 run: build
@@ -36,4 +38,4 @@ jar: build
 	$(JAR) --create --file $(JARFILE) --main-class $(MAIN) -C $(OUT) .
 
 clean:
-	rm -rf $(BUILD)
+	$(JAVA) scripts/Clean.java $(BUILD)
