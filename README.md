@@ -14,12 +14,12 @@ Pemain mengendalikan **Deeper** untuk menyelidiki lorong bawah tanah di Nangor F
 
 | Nama | NIM | Tugas |
 |---|---|---|
-| `<nama>` | `<NIM>` | F01 Player |
-| `<nama>` | `<NIM>` | F02 Bomb |
-| `<nama>` | `<NIM>` | F03 Explosion |
-| `<nama>` | `<NIM>` | F04 Block |
+| Fawwaz | `<NIM>` | F01 Player |
+| Fawwaz | `<NIM>` | F02 Bomb |
+| Fawwaz | `<NIM>` | F03 Explosion |
+| Davin | `<NIM>` | F04 Block |
 | Akmal | `<NIM>` | F05 Enemy |
-| `<belum dibagi>` | | F00 Inisialisasi, F06 Power-Up, F07 Map, F08 Score, F09 Game Flow |
+| Fathir & Davin & Fawwaz | | F00 Inisialisasi, F06 Power-Up, F07 Map, F08 Score, F09 Game Flow |
 
 ## Status fitur
 
