@@ -14,18 +14,16 @@ Pemain mengendalikan **Deeper** untuk menyelidiki lorong bawah tanah di Nangor F
 
 | Nama | NIM | Tugas |
 |---|---|---|
-| `<nama>` | `<NIM>` | F01 Player |
-| `<nama>` | `<NIM>` | F02 Bomb |
-| `<nama>` | `<NIM>` | F03 Explosion |
-| `<nama>` | `<NIM>` | F04 Block |
+| Fathir | `<NIM>` | F00 Inisialisasi (kecuali F00.3), F08 Score, F09 Game Flow |
+| Fawwaz | `<NIM>` | F01 Player, F02 Bomb, F03 Explosion, F06 Power-Up |
 | Akmal | `<NIM>` | F05 Enemy |
-| `<belum dibagi>` | | F00 Inisialisasi, F06 Power-Up, F07 Map, F08 Score, F09 Game Flow |
+| Davin | `<NIM>` | F00.3 Validasi Map, F04 Block, F07 Map, tampilan map di CLI |
 
 ## Status fitur
 
 | Kode | Fitur | Package | Status |
 |---|---|---|---|
-| F00 | Inisialisasi Permainan | `nangorblast.core` | ⬜ Belum |
+| F00 | Inisialisasi Permainan | `nangorblast.core` | 🟨 Core selesai, menunggu integrasi |
 | F01 | Player | `nangorblast.player` | ⬜ Belum |
 | F02 | Bomb | `nangorblast.bomb` | ⬜ Belum |
 | F03 | Explosion | `nangorblast.explosion` | ⬜ Belum |
@@ -33,8 +31,8 @@ Pemain mengendalikan **Deeper** untuk menyelidiki lorong bawah tanah di Nangor F
 | F05 | Enemy | `nangorblast.enemy` | ⬜ Belum |
 | F06 | Power-Up | `nangorblast.powerup` | ⬜ Belum |
 | F07 | Map | `nangorblast.map` | ⬜ Belum |
-| F08 | Score | `nangorblast.score` | ⬜ Belum |
-| F09 | Game Flow | `nangorblast.flow` | ⬜ Belum |
+| F08 | Score | `nangorblast.score` | 🟨 Core selesai, menunggu integrasi |
+| F09 | Game Flow | `nangorblast.flow` | 🟨 Core selesai, menunggu integrasi |
 | B01 | GUI | | ⬜ Belum |
 | B02 | Bomb Kick | | ⬜ Belum |
 | B03 | Map Maker | | ⬜ Belum |
@@ -73,6 +71,7 @@ Setiap anggota mengerjakan di folder package fiturnya masing-masing. Kelas yang 
 
 - JDK 21 atau lebih baru
 - GNU Make (di Windows bisa lewat Git Bash)
+- Koneksi internet saat build pertama: `make` otomatis mengunduh library [Lanterna](https://github.com/mabe02/lanterna) 3.1.3 ke folder `lib/` (dipakai untuk membaca keyboard secara real-time)
 - Maven (opsional)
 
 ## Cara compile dan menjalankan
@@ -90,16 +89,25 @@ Dengan Maven:
 mvn compile exec:java
 ```
 
-## Kontrol (rencana)
+Di Linux/macOS game berjalan langsung di terminal. Di Windows, game membuka jendela terminal sendiri karena console Windows tidak bisa membaca tombol secara real-time. Tampilan bisa dipaksa dengan argumen `--window` atau `--terminal`, misalnya:
+
+```bash
+java -cp "build/classes:lib/lanterna-3.1.3.jar" nangorblast.Main --window
+```
+
+Log permainan (termasuk nama thread) ditulis ke `logs/nangorblast.log`.
+
+## Kontrol
 
 | Tombol | Aksi |
 |---|---|
-| W / A / S / D | Bergerak atas / kiri / bawah / kanan |
-| B | Pasang bomb |
-| E | Pilih Pumped Bomb |
+| W / A / S / D atau panah | Bergerak atas / kiri / bawah / kanan |
+| B atau spasi | Pasang bomb |
 | N | Pilih Normal Bomb |
+| E | Pilih Pumped Bomb |
+| R | Pilih Remote Bomb |
 | Q | Detonate Remote Bomb |
-| P | Pause |
+| P atau Esc | Pause (lanjut, restart, kembali ke menu) |
 
 ## Legenda map
 
@@ -115,25 +123,43 @@ mvn compile exec:java
 | `X` | Exit | `!` | Warning |
 | `+` `f` `s` `r` `h` | Power-Up: Bomb Up, Fire Up, Speed Up, Remote Detonator, Heart | | |
 
+## Integrasi dengan Core
+
+`GameManager` tidak bergantung langsung ke kelas Player, Enemy, atau Map, tetapi ke interface `nangorblast.core.GameWorld`. Saat integrasi, buat satu kelas (misalnya `nangorblast.core.World`) yang meng-implement `GameWorld` dan memanggil modul masing-masing, lalu ganti `DemoWorld` di `Main.java`.
+
+| Method `GameWorld` | Isinya dari |
+|---|---|
+| `initialize()`, `reset()` | load + validasi map (Davin), spawn player (Fawwaz) dan enemy (Akmal) |
+| `handle(GameCommand)` | aksi player dan bomb (Fawwaz) |
+| `update(dt)` | fuse bomb, explosion (Fawwaz), mekanisme map (Davin) |
+| `backgroundLoops()` | Enemy Loop (Akmal), cukup meng-extend `TickLoop` |
+| `addEventListener(...)` | panggil `onEnemyDefeated(scoreValue)` saat musuh kalah (Akmal) |
+| `mapLines()` | isi map dengan simbol legenda (Davin) |
+
+`DemoWorld` hanya dunia sementara untuk mencoba menu, timer, skor, pause, restart, dan WIN/LOSE.
+
 ## Konsep OOP yang wajib
 
 | Konsep | Diterapkan di |
 |---|---|
-| Inheritance | |
-| Abstract Class / Interface | |
-| Polymorphism | |
-| Generics | |
-| Exceptions | |
-| Collections | |
-| Concurrency | |
+| Inheritance | `GameLoop extends TickLoop`, `GameInitException extends GameException` |
+| Abstract Class / Interface | `TickLoop` (abstract), `GameWorld`, `GameScreen`, `GameEventListener` |
+| Polymorphism | `GameManager` menjalankan semua `TickLoop` lewat tipe induknya; `GameScreen` bisa diganti implementasi lain |
+| Generics | `Menu<T>` (pilihan menu bertipe) |
+| Exceptions | `GameInitException` (map tidak valid), `InvalidInputException` (input menu salah) |
+| Collections | `BlockingQueue<GameCommand>`, `CopyOnWriteArrayList`, `EnumMap`/`HashMap` di `KeyBindings` |
+| Concurrency | thread `game-loop`, `input`, dan loop dunia; pause dengan `ReentrantLock` + `Condition`; state dengan `AtomicReference` |
 
 Design pattern (minimal 2):
 
--
+- Template Method: `TickLoop` (alur loop tetap, isi tick di subclass)
+- Observer: `GameEventListener` (skor), `GameStateListener` (layar WIN/LOSE)
 
 SOLID principles (minimal 3):
 
--
+- Single Responsibility: skor di `ScoreManager`, timer di `GameTimer`, tampilan di `GameScreen`
+- Open/Closed: loop baru cukup meng-extend `TickLoop` tanpa mengubah `GameManager`
+- Dependency Inversion: `GameManager` bergantung pada interface `GameWorld`, bukan kelas Player/Enemy/Map
 
 ## Alur kerja Git
 

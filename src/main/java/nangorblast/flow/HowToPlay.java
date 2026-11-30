@@ -1,0 +1,31 @@
+package nangorblast.flow;
+
+import java.util.List;
+
+/** Isi layar How to Play (F09.1.1): tujuan, kontrol, dan simbol penting. */
+public final class HowToPlay {
+
+    public static final String TITLE = "HOW TO PLAY";
+
+    public static final List<String> LINES = List.of(
+            "Tujuan:",
+            "  Kalahkan seluruh Normal Enemy dan Boss, lalu capai pintu keluar (X)",
+            "  sebelum waktu 300 detik habis. Nyawa awal 3.",
+            "",
+            "Kontrol:",
+            "  W A S D / panah   bergerak",
+            "  B / spasi         pasang bomb",
+            "  N / E / R         pilih Normal / Pumped / Remote Bomb",
+            "  Q                 ledakkan semua Remote Bomb",
+            "  P / Esc           pause (lanjut, restart, menu utama)",
+            "",
+            "Simbol:",
+            "  P player   E musuh   B boss   X pintu keluar",
+            "  # dinding  D block bisa hancur   W air   S switch   G/g gate",
+            "  * ledakan  ! peringatan serangan boss",
+            "  + f s r h  power-up: Bomb Up, Fire Up, Speed Up, Remote, Heart",
+            "",
+            "Tekan tombol apa saja untuk kembali ke menu.");
+
+    private HowToPlay() { }
+}

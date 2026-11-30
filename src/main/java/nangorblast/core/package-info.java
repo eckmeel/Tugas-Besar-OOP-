@@ -1,6 +1,7 @@
 /**
- * F00 - Inisialisasi Permainan: kelas Game (currentMap, player, enemies, bombs, explosions, blocks, powerUps, score, timer, gameState), validasi map, restart.
+ * F00 - Inisialisasi Permainan: GameManager (state, timer, skor, perintah pemain, cek WIN/LOSE, restart),
+ * GameWorld (kontrak ke modul Player, Bomb, Enemy, Map), dan TickLoop (loop berthread yang bisa dijeda).
  *
- * Penanggung jawab: <nama>
+ * Penanggung jawab: Fathir
  */
 package nangorblast.core;
