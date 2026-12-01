@@ -21,6 +21,15 @@
         <exec.mainClass>nangorblast.Main</exec.mainClass>
     </properties>
 
+    <dependencies>
+        <!-- Input keyboard real-time dan tampilan terminal -->
+        <dependency>
+            <groupId>com.googlecode.lanterna</groupId>
+            <artifactId>lanterna</artifactId>
+            <version>3.1.3</version>
+        </dependency>
+    </dependencies>
+
     <build>
         <plugins>
             <plugin>
