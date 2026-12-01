@@ -1,0 +1,12 @@
+; CONTOH MAP TIDAK VALID (untuk demo F00.3)
+; Ada 6 Normal Enemy (seharusnya tepat 5).
+##############
+#P...W...D..X#
+#.##W##.##.E.#
+#..SWG...D...#
+###WWW##.##..#
+#.E.W...#....#
+#D..G...W..B.#
+#...S.E.W..E.#
+#E......D...E#
+##############

@@ -1,0 +1,12 @@
+; CONTOH MAP TIDAK VALID (untuk demo F00.3)
+; Pintu keluar di kolom 13 baris 2 dikelilingi Indestructible Block.
+##############
+#P...W...D.#X#
+#.##W##.##.E##
+#..SWG...D...#
+###WWW##.##..#
+#.E.W...#....#
+#D..G...W..B.#
+#...S.E.W....#
+#E......D...E#
+##############

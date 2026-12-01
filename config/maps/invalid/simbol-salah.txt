@@ -1,0 +1,12 @@
+; CONTOH MAP TIDAK VALID (untuk demo F00.3)
+; Memakai Reinforced Block (milik Green Garden) dan Gate yang sudah terbuka di awal.
+##############
+#P...W...R..X#
+#.##W##.##.E.#
+#..SWg...D...#
+###WWW##.##..#
+#.E.W...#....#
+#D..G...W..B.#
+#...S.E.W....#
+#E......D...E#
+##############
