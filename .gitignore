@@ -33,6 +33,10 @@ nbproject/
 Thumbs.db
 desktop.ini
 
+# ===== Library hasil unduhan (make deps) dan log permainan =====
+lib/
+logs/
+
 # ===== Misc =====
 *.tmp
 *.bak
