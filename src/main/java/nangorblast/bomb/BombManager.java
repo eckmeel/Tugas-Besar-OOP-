@@ -100,7 +100,7 @@ public class BombManager {
             if (e.tick(dt)) {
                 explosions.remove(e);
             } else {
-                hitPlayer(e, ctx);
+                applyDamage(e, ctx);
             }
         }
         for (Bomb b : bombs) {
@@ -126,9 +126,7 @@ public class BombManager {
 
             Explosion e = resolver.resolve(bomb, ctx);
             explosions.add(e);
-            e.getDestroyedBlocks().forEach(ctx::destroyBlock);
-            ctx.damageEnemies(e.getArea(), bomb.getDamageSource());
-            hitPlayer(e, ctx);
+            applyDamage(e, ctx);
 
             for (Bomb other : bombs) {
                 if (other.isActive() && e.covers(other.getPosition())) {
@@ -139,7 +137,8 @@ public class BombManager {
         }
     }
 
-    private void hitPlayer(Explosion e, ExplosionContext ctx) {
+    private void applyDamage(Explosion e, ExplosionContext ctx) {
+        ctx.damageEnemies(e.getArea(), e.getSource().getDamageSource(), e.getHitEnemies());
         if (!e.hasHitPlayer() && ctx.damagePlayerIfInside(e.getArea(), "Explosion")) {
             e.markPlayerHit();
         }

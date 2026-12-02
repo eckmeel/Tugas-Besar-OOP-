@@ -3,6 +3,7 @@ package nangorblast.explosion;
 import java.util.ArrayList;
 import java.util.List;
 
+import nangorblast.block.BlastOutcome;
 import nangorblast.bomb.Bomb;
 import nangorblast.common.Direction;
 import nangorblast.common.Position;
@@ -27,21 +28,15 @@ public class ExplosionResolver {
         Position p = bomb.getPosition();
         for (int step = 1; step <= bomb.getBlastRange(); step++) {
             p = p.translate(d);
-            switch (ctx.blastAt(p)) {
-                case PASS -> area.add(p);
-                case STOP -> {
-                    return;
-                }
-                case DESTRUCTIBLE -> {
-                    destroyed.add(p);
-                    return;
-                }
-                case REINFORCED -> {
-                    if (bomb.canDestroyReinforced()) {
-                        destroyed.add(p);
-                    }
-                    return;
-                }
+            BlastOutcome outcome = ctx.blastAt(p, bomb.getType());
+            if (outcome.isPartOfExplosion()) {
+                area.add(p);
+            }
+            if (outcome == BlastOutcome.DESTROYED) {
+                destroyed.add(p);
+            }
+            if (outcome.stopsSpread()) {
+                return;
             }
         }
     }

@@ -22,6 +22,14 @@ public final class PowerUpFactory {
         };
     }
 
+    public static Optional<PowerUpType> rollType(Random rng) {
+        if (rng.nextDouble() >= DROP_CHANCE) {
+            return Optional.empty();
+        }
+        PowerUpType[] types = PowerUpType.values();
+        return Optional.of(types[rng.nextInt(types.length)]);
+    }
+
     /**
      * Dipanggil saat Destructible Block di {@code pos} hancur. Dengan peluang
      * 30%, hasilkan tepat satu Power-Up dengan jenis acak.
@@ -29,10 +37,6 @@ public final class PowerUpFactory {
      * @return Power-Up yang muncul, atau kosong jika tidak ada
      */
     public static Optional<PowerUp> rollDrop(Position pos, Random rng) {
-        if (rng.nextDouble() >= DROP_CHANCE) {
-            return Optional.empty();
-        }
-        PowerUpType[] types = PowerUpType.values();
-        return Optional.of(create(types[rng.nextInt(types.length)], pos));
+        return rollType(rng).map(type -> create(type, pos));
     }
 }

@@ -1,10 +1,12 @@
 package nangorblast.explosion;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 import nangorblast.bomb.Bomb;
 import nangorblast.common.Position;
+import nangorblast.enemy.Enemy;
 import nangorblast.player.Player;
 
 /**
@@ -27,6 +29,7 @@ public class Explosion {
 
     private double duration = DURATION;
     private boolean playerHit;
+    private final Set<Enemy> hitEnemies = new HashSet<>();
 
     public Explosion(Bomb source, List<Position> area, List<Position> destroyedBlocks) {
         this.source = source;
@@ -65,6 +68,10 @@ public class Explosion {
 
     public boolean hasHitPlayer() {
         return playerHit;
+    }
+
+    public Set<Enemy> getHitEnemies() {
+        return hitEnemies;
     }
 
     public Position getCenter() { return center; }
