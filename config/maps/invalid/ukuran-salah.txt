@@ -1,0 +1,11 @@
+; CONTOH MAP TIDAK VALID (untuk demo F00.3)
+; Hanya 9 baris dan baris ke-3 hanya 13 kolom.
+##############
+#P...W...D..X#
+#.##W##.##.E#
+#..SWG...D...#
+###WWW##.##..#
+#.E.W...#....#
+#D..G...W..B.#
+#E......D...E#
+##############

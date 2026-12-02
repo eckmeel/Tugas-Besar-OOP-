@@ -1,0 +1,12 @@
+; CONTOH MAP TIDAK VALID (untuk demo F00.3)
+; Boss di kolom 12 baris 7 dikurung Indestructible Block, Player tidak punya jalur ke area Boss.
+##############
+#P...W...D..X#
+#.##W##.##.E.#
+#..SWG...D...#
+###WWW##.##..#
+#.E.W...#..#.#
+#D..G...W.#B##
+#...S.E.W..#.#
+#E......D...E#
+##############
