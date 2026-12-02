@@ -1,0 +1,15 @@
+; Nangor Blast - MAP TYPE B: Blue Resort (F07.3.2)
+; Layout sesuai spesifikasi IF2010 2026, 14 kolom x 10 baris.
+; Baris yang diawali ';' adalah komentar dan diabaikan loader.
+; Legenda: # Indestructible, D Destructible, . jalan, P Player, E Normal Enemy,
+;          B Boss, X Exit, W Water, S Switch, G Gate (CLOSED di awal)
+##############
+#P...W...D..X#
+#.##W##.##.E.#
+#..SWG...D...#
+###WWW##.##..#
+#.E.W...#....#
+#D..G...W..B.#
+#...S.E.W....#
+#E......D...E#
+##############
