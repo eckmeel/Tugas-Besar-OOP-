@@ -29,7 +29,7 @@ final class TilePainter {
     /** Jumlah variasi animasi untuk tile yang bergerak (air, bomb, warning, ...). */
     static final int FRAMES = 8;
     /** Simbol yang tampilannya berubah terhadap waktu. */
-    private static final String ANIMATED = "WHLBoO@*!";
+    private static final String ANIMATED = "WHLBboO@*!";
     /** Simbol yang menutupi seluruh tile, sehingga tidak perlu lantai di bawahnya. */
     private static final String FULL_TILE = "#WIH*";
     private static final int MAX_CACHE = 4000;
@@ -112,17 +112,13 @@ final class TilePainter {
             case 'G' -> gate(g, x, y, s, true);
             case 'g' -> gate(g, x, y, s, false);
             case 'L' -> laser(g, x, y, s, pulse);
-<<<<<<< HEAD
             case 'X' -> exit(g, x, y, s, true);
             case 'V' -> exit(g, x, y, s, false);
-            case 'P' -> player(g, x, y, s);
-=======
-            case 'X' -> exit(g, x, y, s);
-            case 'P' -> player(g, x, y, s, new Color(0x1565C0));
-            case '2' -> player(g, x, y, s, new Color(0xC62828));
->>>>>>> origin/feat/B01-gui
+            case 'P' -> player(g, x, y, s, new Color(0xD32F2F));
+            case '2' -> player(g, x, y, s, new Color(0x1565C0));
             case 'E' -> enemy(g, x, y, s);
             case 'B' -> boss(g, x, y, s, pulse);
+            case 'b' -> weakBoss(g, x, y, s, pulse);
             case 'o' -> bomb(g, x, y, s, pulse, new Color(0x222222), null);
             case 'O' -> bomb(g, x, y, s, pulse, new Color(0x5A1010), new Color(0xFF5A36));
             case '@' -> bomb(g, x, y, s, pulse, new Color(0x10264F), new Color(0x4FC3F7));
@@ -340,8 +336,7 @@ final class TilePainter {
             drawCentered(g, "EXIT", x, y + (int) (s * 0.73) - s / 2, s, new Font(Font.SANS_SERIF, Font.BOLD, Math.max(8, s / 5)));
         }
     }
-<<<<<<< HEAD
-    private static void player(Graphics2D g, int x, int y, int s) {
+    private static void player(Graphics2D g, int x, int y, int s, Color stripe) {
         g.setColor(new Color(0, 0, 0, 50));
         g.fillOval(x + s / 6, y + s - s / 8 - 4, s - s / 3, 7);
         int bx = x + s / 4;
@@ -350,26 +345,12 @@ final class TilePainter {
         int bh = (int) (s * 0.32);
         g.setColor(Color.WHITE);
         g.fillRoundRect(bx, by, bw, bh, s / 6, s / 6);
-        g.setColor(new Color(0xD32F2F));
+        g.setColor(stripe);
         for (int i = 0; i < 3; i++) {
             g.fillRect(bx + 1, by + bh / 6 + i * bh / 3, bw - 2, Math.max(2, bh / 8));
         }
         g.setColor(new Color(0x5D4037));
         g.fillRect(bx, by + bh - bh / 4, bw, bh / 6);
-=======
-
-    // ------------------------------------------------------------------
-    // Entitas
-    // ------------------------------------------------------------------
-
-    /** Deeper; Player 2 pada Local Multiplayer (B04) memakai baju merah. */
-    private static void player(Graphics2D g, int x, int y, int s, Color shirt) {
-        int m = s / 8;
-        g.setColor(new Color(0, 0, 0, 50));
-        g.fillOval(x + m + 2, y + s - m - 6, s - 2 * m - 4, 8);
-        g.setColor(shirt);
-        g.fillRoundRect(x + m + s / 8, y + s / 2, s - 2 * m - s / 4, s / 2 - m, 10, 10);
->>>>>>> origin/feat/B01-gui
         g.setColor(new Color(0xFFE0B2));
         g.fill(new Ellipse2D.Double(x + s * 0.28, y + s * 0.24, s * 0.44, s * 0.38));
         g.setColor(new Color(0x212121));
@@ -456,6 +437,22 @@ final class TilePainter {
         for (int i = 0; i < 4; i++) {
             int tx = x + s / 3 + i * s / 12;
             g.fillPolygon(new int[] {tx, tx + s / 24, tx + s / 12}, new int[] {y + (int) (s * 0.62), y + (int) (s * 0.7), y + (int) (s * 0.62)}, 3);
+        }
+    }
+
+    private static void weakBoss(Graphics2D g, int x, int y, int s, double pulse) {
+        boss(g, x, y, s, pulse);
+        g.setColor(new Color(255, 213, 79, (int) (90 + 120 * pulse)));
+        g.setStroke(new BasicStroke(Math.max(2f, s / 16f)));
+        g.drawOval(x + s / 12, y + s / 12, s - s / 6, s - s / 6);
+        g.setStroke(new BasicStroke(1f));
+        g.setColor(new Color(0xFFEB3B));
+        int r = Math.max(2, s / 14);
+        for (int i = 0; i < 3; i++) {
+            double a = pulse * Math.PI * 2 / 3 + i * Math.PI * 2 / 3;
+            int sx = x + s / 2 + (int) (Math.cos(a) * s * 0.32) - r;
+            int sy = y + s / 7 + (int) (Math.sin(a) * s * 0.08) - r;
+            g.fillOval(sx, sy, 2 * r, 2 * r);
         }
     }
 

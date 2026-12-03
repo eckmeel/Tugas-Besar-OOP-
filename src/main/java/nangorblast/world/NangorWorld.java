@@ -5,8 +5,11 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import nangorblast.block.BlastOutcome;
@@ -22,6 +25,7 @@ import nangorblast.core.GameEventListener;
 import nangorblast.core.GameSetup;
 import nangorblast.core.GameWorld;
 import nangorblast.core.PlayerCommand;
+import nangorblast.core.SoundCue;
 import nangorblast.core.TickLoop;
 import nangorblast.core.exception.GameInitException;
 import nangorblast.enemy.DamageSource;
@@ -31,14 +35,18 @@ import nangorblast.enemy.EnemyController;
 import nangorblast.enemy.EnemyLoop;
 import nangorblast.enemy.EnemyScoreBridge;
 import nangorblast.enemy.EnemySpawner;
+import nangorblast.enemy.boss.AttackPattern;
 import nangorblast.enemy.boss.Boss;
+import nangorblast.enemy.boss.BossState;
 import nangorblast.enemy.exception.EnemySpawnException;
 import nangorblast.explosion.Explosion;
 import nangorblast.explosion.ExplosionContext;
+import nangorblast.map.BlueResortMechanism;
 import nangorblast.map.GameMap;
 import nangorblast.map.MapLoader;
 import nangorblast.map.MapSymbols;
 import nangorblast.map.MapTheme;
+import nangorblast.map.TileType;
 import nangorblast.map.exception.MapException;
 import nangorblast.map.render.MapRenderer;
 import nangorblast.map.render.SpriteBatch;
@@ -71,6 +79,10 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
     private final GameSetup setup;
     private final Random random = new Random();
     private final List<GameEventListener> listeners = new CopyOnWriteArrayList<>();
+    private final List<Consumer<SoundCue>> soundListeners = new CopyOnWriteArrayList<>();
+    private final Set<Explosion> heardExplosions = new HashSet<>();
+    private final Set<Boss> attackingBosses = new HashSet<>();
+    private Boss mainBoss;
     private final List<PowerUp> powerUps = new CopyOnWriteArrayList<>();
     private final MapRenderer renderer = new MapRenderer();
 
@@ -90,32 +102,30 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
     public NangorWorld(MapTheme theme, GameSetup setup) {
         this.theme = theme;
         this.setup = setup;
+        this.difficulty = setup.difficulty();
     }
 
     @Override
     public synchronized void initialize() throws GameInitException {
         try {
-<<<<<<< HEAD
-            map = MapLoader.load(difficulty.mapPath(), theme);
-        } catch (MapException e) {
-            throw new GameInitException("Map gagal dimuat: " + e.getMessage(), e);
-        }
-        player = new Player(map.playerSpawn(), difficulty.lives());
-=======
             map = MapLoader.load(setup.mapFile(), theme);
         } catch (MapException e) {
             throw new GameInitException("Map gagal dimuat: " + e.getMessage(), e);
         }
->>>>>>> origin/feat/B01-gui
         bombs = new BombManager();
         enemies = new EnemyController(this);
         enemies.addListener(new EnemyScoreBridge(this::fireEnemyDefeated));
+        enemies.addListener((enemy, score) -> playSound(enemy instanceof Boss ? SoundCue.BOSS_DOWN : SoundCue.ENEMY_DOWN));
         try {
-            EnemySpawner.spawnInto(enemies, map.layoutLines(), theme.bossType());
+            for (Enemy e : EnemySpawner.spawnInto(enemies, map.layoutLines(), theme.bossType())) {
+                if (e instanceof Boss b && mainBoss == null) {
+                    mainBoss = b;
+                }
+            }
         } catch (EnemySpawnException e) {
             throw new GameInitException("Enemy gagal dibuat: " + e.getMessage(), e);
         }
-<<<<<<< HEAD
+        players = createPlayers();
         EnemyController controller = enemies;
         double speed = difficulty.enemySpeed();
         enemyLoop = new TickLoop(EnemyLoop.THREAD_NAME, EnemyController.TICK_MILLIS) {
@@ -124,12 +134,9 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
                 controller.tick(dt * speed);
             }
         };
-=======
-        players = createPlayers();
-        enemyLoop = new EnemyLoop(enemies);
->>>>>>> origin/feat/B01-gui
         dropper = new PowerUpDropper(random, powerUps::add);
         map.addBlockListener(dropper);
+        map.addBlockListener(block -> playSound(SoundCue.CHEST));
         preparePowerUps();
     }
 
@@ -141,12 +148,12 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
     private List<Player> createPlayers() throws GameInitException {
         Position first = map.playerSpawn();
         List<Player> out = new ArrayList<>();
-        out.add(new Player(first));
+        out.add(new Player(first, difficulty.lives()));
         if (setup.isMultiplayer()) {
             Position second = SpawnFinder.nearestFree(first, map::isWalkable,
                             p -> p.equals(first) || map.isExit(p) || enemies.isOccupied(p, null))
                     .orElseThrow(() -> new GameInitException("Tidak ada tile kosong untuk spawn Player 2."));
-            out.add(new Player(second));
+            out.add(new Player(second, difficulty.lives()));
         }
         return List.copyOf(out);
     }
@@ -158,6 +165,8 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
 
     @Override
     public synchronized void reset() {
+        heardExplosions.clear();
+        attackingBosses.clear();
         map.reset();
         players.forEach(Player::reset);
         bombs.clear();
@@ -225,6 +234,13 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         }
         Position now = player.getPosition();
         map.onPlayerMoved(now);
+        TileType tile = map.tileAt(now).orElse(TileType.FLOOR);
+        if (tile == TileType.SWITCH) {
+            boolean open = map.mechanism() instanceof BlueResortMechanism resort && resort.isGatesOpen();
+            playSound(open ? SoundCue.SWITCH_OPEN : SoundCue.SWITCH_CLOSE);
+        } else if (tile == TileType.WATER) {
+            playSound(SoundCue.WATER);
+        }
         for (PowerUp p : powerUps) {
             if (p.isActive() && p.getPosition().equals(now) && p.collect(player)) {
                 powerUps.remove(p);
@@ -255,6 +271,73 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         bombs.moveKickedBombs(dt, this::canBombEnter);
         bombs.update(dt, this);
         map.update(dt, this::isTileOccupied);
+        listenForExplosions();
+        listenForBossAttacks();
+    }
+
+    private void listenForBossAttacks() {
+        Set<Boss> now = new HashSet<>();
+        for (Boss boss : enemies.activeBosses()) {
+            if (boss.getState() != BossState.ATTACKING) {
+                continue;
+            }
+            now.add(boss);
+            AttackPattern pattern = boss.getAttackPattern();
+            if (!attackingBosses.contains(boss) && pattern != null) {
+                playSound(switch (pattern.name()) {
+                    case "Tail Splash" -> SoundCue.BOSS_SPLASH;
+                    case "Bubble Attack" -> SoundCue.BOSS_BUBBLE;
+                    case "Tsunami" -> SoundCue.BOSS_TSUNAMI;
+                    default -> SoundCue.BOSS_SMASH;
+                });
+            }
+        }
+        attackingBosses.clear();
+        attackingBosses.addAll(now);
+    }
+
+    private void listenForExplosions() {
+        List<Explosion> current = bombs.getExplosions();
+        Set<BombType> heard = EnumSet.noneOf(BombType.class);
+        for (Explosion e : current) {
+            if (heardExplosions.add(e)) {
+                heard.add(e.getSource().getType());
+            }
+        }
+        heardExplosions.retainAll(current);
+        for (BombType type : heard) {
+            playSound(switch (type) {
+                case NORMAL -> SoundCue.NORMAL_BOMB;
+                case PUMPED -> SoundCue.PUMPED_BOMB;
+                case REMOTE -> SoundCue.REMOTE_BOMB;
+            });
+        }
+    }
+
+    private void playSound(SoundCue cue) {
+        for (Consumer<SoundCue> l : soundListeners) {
+            l.accept(cue);
+        }
+    }
+
+    @Override
+    public void addSoundListener(Consumer<SoundCue> listener) {
+        soundListeners.add(listener);
+    }
+
+    @Override
+    public int bossHealth() {
+        return mainBoss == null ? -1 : mainBoss.getHealth();
+    }
+
+    @Override
+    public int bossMaxHealth() {
+        return mainBoss == null ? 0 : mainBoss.getMaxHealth();
+    }
+
+    @Override
+    public boolean bossVulnerable() {
+        return mainBoss != null && mainBoss.isActive() && mainBoss.isVulnerable();
     }
 
     private boolean isTileOccupied(Position p) {
@@ -284,6 +367,7 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
             if (!player.takeDamage(source)) {
                 return false;
             }
+            playSound(SoundCue.PLAYER_DOWN);
             if (player.isAlive()) {
                 player.respawnAt(respawnPosition(player));
             }
@@ -460,7 +544,11 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
                 PowerUp::getPosition, PowerUp::getSymbol);
         batch.addAll(SpriteLayer.BOMB, bombs.getBombs(), Bomb::getPosition, b -> bombSymbol(b.getType()));
         for (Enemy e : enemies.activeEnemies()) {
-            batch.add(e instanceof Boss ? SpriteLayer.BOSS : SpriteLayer.ENEMY, e.getPosition(), e.symbol());
+            if (e instanceof Boss b) {
+                batch.add(SpriteLayer.BOSS, e.getPosition(), b.isVulnerable() ? MapSymbols.BOSS_WEAK : e.symbol());
+            } else {
+                batch.add(SpriteLayer.ENEMY, e.getPosition(), e.symbol());
+            }
         }
         batch.addTiles(SpriteLayer.WARNING, enemies.warningTiles(), MapSymbols.WARNING);
         batch.addTiles(SpriteLayer.EXPLOSION, enemies.attackTiles(), MapSymbols.EXPLOSION);

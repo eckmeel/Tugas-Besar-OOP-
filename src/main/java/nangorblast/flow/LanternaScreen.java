@@ -234,7 +234,14 @@ public class LanternaScreen implements GameScreen {
         bold(g, TextColor.ANSI.YELLOW_BRIGHT);
         g.putString(4, row + 1, "SKOR AKHIR     : " + game.getScore());
         plain(g, TextColor.ANSI.WHITE);
-        g.putString(4, ROWS - 2, "Tekan Enter untuk kembali ke menu utama.");
+        if (game.isNewRecord()) {
+            bold(g, TextColor.ANSI.YELLOW_BRIGHT);
+            g.putString(4, row + 2, "REKOR BARU!");
+            plain(g, TextColor.ANSI.WHITE);
+        } else {
+            g.putString(4, row + 2, "Rekor level    : " + game.getBestScore());
+        }
+        g.putString(4, ROWS - 2, "Tekan R untuk coba lagi, Enter untuk kembali ke menu utama.");
         end();
     }
 
@@ -275,6 +282,23 @@ public class LanternaScreen implements GameScreen {
             g.putString(2, row + 1, CONTROLS_1);
             g.putString(2, row + 2, CONTROLS_2);
         }
+        bossLine(g, world, row + 5);
+    }
+
+    private void bossLine(TextGraphics g, GameWorld world, int row) {
+        int max = world.bossMaxHealth();
+        if (max <= 0) {
+            return;
+        }
+        int hp = Math.max(0, world.bossHealth());
+        String bar = "#".repeat(hp) + "-".repeat(Math.max(0, max - hp));
+        String status = hp == 0 ? "boss sudah kalah!"
+                : world.bossVulnerable() ? "LEMAH! Serang sekarang!" : "kebal, tunggu Tail Splash/Tsunami selesai";
+        if (world.bossVulnerable()) {
+            bold(g, TextColor.ANSI.YELLOW_BRIGHT);
+        }
+        g.putString(2, row, fit("Leviathan [" + bar + "] " + hp + "/" + max + "  " + status, COLS - 4));
+        plain(g, TextColor.ANSI.WHITE);
     }
 
     /** Map Maker (B03): grid berwarna dengan kursor, isi terpilih, dan pesan. */
@@ -366,6 +390,7 @@ public class LanternaScreen implements GameScreen {
             case '2' -> TextColor.ANSI.YELLOW_BRIGHT;
             case 'E' -> TextColor.ANSI.RED_BRIGHT;
             case 'B' -> TextColor.ANSI.MAGENTA_BRIGHT;
+            case 'b' -> TextColor.ANSI.YELLOW_BRIGHT;
             case 'X' -> TextColor.ANSI.CYAN_BRIGHT;
             case 'W', 'I' -> TextColor.ANSI.BLUE_BRIGHT;
             case 'S', 'G', 'g' -> TextColor.ANSI.CYAN;

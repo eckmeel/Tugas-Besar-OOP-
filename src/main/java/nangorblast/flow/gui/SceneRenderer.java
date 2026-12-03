@@ -51,13 +51,8 @@ final class SceneRenderer {
         {"G", "Gate kayu"}, {"o", "Bomb"}, {"!", "Serangan boss"}, {"r", "Remote Detonator"},
     };
     private static final String[][] CONTROLS = {
-<<<<<<< HEAD
-        {"WASD / panah", "Gerak"}, {"B / Spasi", "Pasang bomb"}, {"N / E / R", "Normal/Pumped/Remote"},
-        {"Q", "Ledakkan Remote"}, {"P / Esc", "Pause"}, {"M", "Musik on/off"},
-=======
         {"WASD / panah", "Gerak / tendang bomb"}, {"B / Spasi", "Pasang bomb"}, {"N / E / R", "Normal/Pumped/Remote"},
-        {"Q", "Ledakkan Remote"}, {"P / Esc", "Pause"},
->>>>>>> origin/feat/B01-gui
+        {"Q", "Ledakkan Remote"}, {"P / Esc", "Pause"}, {"M", "Suara on/off"},
     };
     /** Kontrol Local Multiplayer (B04). */
     private static final String[][] COOP_CONTROLS = {
@@ -145,12 +140,7 @@ final class SceneRenderer {
         int step = many ? 46 : 58;
         int pw = many ? 420 : 380;
         int px = (BASE_W - pw) / 2;
-<<<<<<< HEAD
-        int py = 200;
-        int step = m.options().size() > 3 ? 50 : 58;
-=======
         int py = many ? 182 : 200;
->>>>>>> origin/feat/B01-gui
         int ph = 70 + m.options().size() * step + (m.message() == null ? 0 : 34);
         panel(g, px, py, pw, ph);
         g.setColor(GOLD);
@@ -165,10 +155,13 @@ final class SceneRenderer {
             g.setColor(DANGER);
             centered(g, m.message(), BASE_W / 2, y + 14, font(Font.SANS_SERIF, Font.BOLD, 14));
         }
-<<<<<<< HEAD
+        int hintY = py + ph + 26;
+        if (hintY <= BASE_H - 66) {
+            g.setColor(MUTED);
+            centered(g, "Tekan angka pilihan atau klik tombolnya.", BASE_W / 2, hintY,
+                    font(Font.SANS_SERIF, Font.PLAIN, 13));
+        }
         g.setColor(MUTED);
-        centered(g, "Tekan angka pilihan atau klik tombolnya.", BASE_W / 2, BASE_H - 62,
-                font(Font.SANS_SERIF, Font.PLAIN, 13));
         centered(g, "Musik: \"Island Town Afternoon\" oleh ziniyeons (niftyshelf.com/music/island-town-afternoon)  |  "
                 + "'Three Sheets To The Wind' oleh Scott Buckley (CC-BY 4.0) - www.scottbuckley.com.au",
                 BASE_W / 2, BASE_H - 46, font(Font.SANS_SERIF, Font.PLAIN, 10));
@@ -196,14 +189,6 @@ final class SceneRenderer {
         g.setTransform(new AffineTransform());
         g.drawImage(TilePainter.figure(c, px, pulse), x0, y0, x1 - x0, y1 - y0, null);
         g.setTransform(t);
-=======
-        int hintY = py + ph + 26;
-        if (hintY <= BASE_H - 50) { // jangan menimpa hiasan tile di bawah layar
-            g.setColor(MUTED);
-            centered(g, "Tekan angka pilihan atau klik tombolnya.", BASE_W / 2, hintY,
-                    font(Font.SANS_SERIF, Font.PLAIN, 13));
-        }
->>>>>>> origin/feat/B01-gui
     }
 
     private static void text(Graphics2D g, Scene.TextScene t) {
@@ -246,12 +231,46 @@ final class SceneRenderer {
             sidebar(cg, MAP_X + cols * TILE + 24, coop);
         });
         hudValues(g, p.hud());
+        bossBar(g, p.hud(), MAP_X, MAP_Y + rows * TILE + 12, cols * TILE, pulse);
         for (int r = 0; r < rows; r++) {
             String line = p.map().get(r);
             for (int c = 0; c < line.length(); c++) {
                 sprite(g, line.charAt(c), MAP_X + c * TILE, MAP_Y + r * TILE, TILE, pulse, (r + c) % 2 == 1);
             }
         }
+    }
+
+    private static void bossBar(Graphics2D g, Scene.Hud hud, int x, int y, int width, double pulse) {
+        if (hud.bossMax() <= 0) {
+            return;
+        }
+        int hp = Math.max(0, hud.bossHp());
+        g.setFont(font(Font.SANS_SERIF, Font.BOLD, 12));
+        g.setColor(new Color(0x80CBC4));
+        g.drawString("LEVIATHAN", x, y + 13);
+        int bx = x + 90;
+        int bw = 260;
+        g.setColor(new Color(0x2C3446));
+        g.fillRoundRect(bx, y + 3, bw, 12, 8, 8);
+        int fill = (int) Math.round(bw * hp / (double) hud.bossMax());
+        g.setColor(hud.bossWeak() ? new Color(0xFFD54F) : new Color(0x26A69A));
+        g.fillRoundRect(bx, y + 3, fill, 12, 8, 8);
+        g.setColor(TEXT);
+        g.drawString("HP " + hp + "/" + hud.bossMax(), bx + bw + 10, y + 13);
+        String status;
+        Color color;
+        if (hp == 0) {
+            status = "Boss sudah kalah!";
+            color = new Color(0x69F0AE);
+        } else if (hud.bossWeak()) {
+            status = "LEMAH! Serang sekarang!";
+            color = new Color(255, 213, 79, (int) (150 + 105 * pulse));
+        } else {
+            status = "Kebal - tunggu setelah Tail Splash / Tsunami";
+            color = MUTED;
+        }
+        g.setColor(color);
+        g.drawString(status, bx + bw + 90, y + 13);
     }
 
     private static void hudBackground(Graphics2D g, boolean coop) {
@@ -413,7 +432,7 @@ final class SceneRenderer {
         int pw = 520;
         int px = (BASE_W - pw) / 2;
         int py = 140;
-        panel(g, px, py, pw, 326);
+        panel(g, px, py, pw, 356);
         g.setColor(o.win() ? new Color(0x69F0AE) : DANGER);
         centered(g, o.win() ? "MISI BERHASIL!" : "MISI GAGAL...", BASE_W / 2, py + 56,
                 font(Font.SANS_SERIF, Font.BOLD, 34));
@@ -431,10 +450,21 @@ final class SceneRenderer {
         g.setColor(PANEL_EDGE);
         g.drawLine(px + 60, y + 4, px + pw - 60, y + 4);
         row(g, px + 70, px + pw - 70, y + 36, "SKOR AKHIR", String.valueOf(o.finalScore()), GOLD);
+        g.setFont(font(Font.SANS_SERIF, Font.PLAIN, 16));
+        if (o.newRecord()) {
+            g.setColor(new Color(255, 213, 79, (int) (160 + 95 * pulse)));
+            centered(g, "REKOR BARU!", BASE_W / 2, y + 66, font(Font.SANS_SERIF, Font.BOLD, 18));
+        } else {
+            row(g, px + 70, px + pw - 70, y + 64, "Rekor level ini", String.valueOf(o.best()), MUTED);
+        }
 
-        Scene.Option back = new Scene.Option('↵', "Kembali ke menu utama (Enter)");
-        button(g, px + 90, py + 260, pw - 180, 44, back, true);
-        addHit(hits, px + 90, py + 260, pw - 180, 44, Key.special(Key.Kind.ENTER));
+        int bw = (pw - 140) / 2;
+        Scene.Option retry = new Scene.Option('R', o.win() ? "Main lagi (R)" : "Coba lagi (R)");
+        button(g, px + 50, py + 290, bw, 44, retry, true);
+        addHit(hits, px + 50, py + 290, bw, 44, Key.of('r'));
+        Scene.Option back = new Scene.Option('↵', "Menu utama (Enter)");
+        button(g, px + pw - 50 - bw, py + 290, bw, 44, back, true);
+        addHit(hits, px + pw - 50 - bw, py + 290, bw, 44, Key.special(Key.Kind.ENTER));
     }
 
     // ------------------------------------------------------------------

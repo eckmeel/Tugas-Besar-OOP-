@@ -14,6 +14,7 @@ public final class MapSymbols {
     public static final char PLAYER_TWO = '2';
     public static final char NORMAL_ENEMY = 'E';
     public static final char BOSS = 'B';
+    public static final char BOSS_WEAK = 'b';
     public static final char GATE_OPEN = 'g';
     public static final char EXPLOSION = '*';
     public static final char WARNING = '!';

@@ -21,7 +21,8 @@ sealed interface Scene {
      * Informasi di bagian atas layar permainan (F08, F02.3). {@code lives}
      * dan {@code bombs} berisi satu elemen per pemain (dua pada B04).
      */
-    record Hud(List<Integer> lives, int score, int secondsLeft, List<String> bombs) {
+    record Hud(List<Integer> lives, int score, int secondsLeft, List<String> bombs,
+               int bossHp, int bossMax, boolean bossWeak) {
         public Hud {
             lives = List.copyOf(lives);
             bombs = List.copyOf(bombs);
@@ -48,5 +49,6 @@ sealed interface Scene {
     record EditorScene(MapMakerView view) implements Scene { }
 
     /** Layar akhir WIN/LOSE beserta skor akhir (F09.4). */
-    record GameOverScene(boolean win, int finalScore, int winBonus, String reason) implements Scene { }
+    record GameOverScene(boolean win, int finalScore, int winBonus, String reason, int best, boolean newRecord)
+            implements Scene { }
 }

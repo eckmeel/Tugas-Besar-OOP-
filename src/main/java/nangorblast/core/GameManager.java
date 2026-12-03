@@ -43,6 +43,8 @@ public class GameManager {
 
     private boolean worldInitialized;
     private Difficulty difficulty = Difficulty.MEDIUM;
+    private volatile int bestScore;
+    private volatile boolean newRecord;
 
     public GameManager(GameWorld world, ScoreManager scoreManager, GameTimer timer) {
         this.world = Objects.requireNonNull(world);
@@ -245,6 +247,19 @@ public class GameManager {
 
     public GameState getState() {
         return state.get();
+    }
+
+    public void setRecord(int best, boolean isNew) {
+        bestScore = best;
+        newRecord = isNew;
+    }
+
+    public int getBestScore() {
+        return bestScore;
+    }
+
+    public boolean isNewRecord() {
+        return newRecord;
     }
 
     public Difficulty getDifficulty() {

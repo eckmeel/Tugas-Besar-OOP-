@@ -20,6 +20,7 @@ import nangorblast.flow.menu.MainMenuChoice;
 import nangorblast.flow.menu.Menu;
 import nangorblast.flow.menu.PauseChoice;
 import nangorblast.map.editor.MapEditor;
+import nangorblast.score.HighScoreTable;
 
 /**
  * Alur besar program (F09.1): menu utama, How to Play, sesi permainan, Exit,
@@ -45,7 +46,7 @@ public class GameApp {
     private final GameScreen screen;
     private final Menu<MainMenuChoice> mainMenu = MainMenuChoice.createMenu();
     private final Menu<PauseChoice> pauseMenu = PauseChoice.createMenu();
-    private final Menu<DifficultyChoice> difficultyMenu = DifficultyChoice.createMenu();
+    private final HighScoreTable highScores = new HighScoreTable(HighScoreTable.DEFAULT_FILE);
 
     /**
      * @param worldFactory membuat dunia permainan untuk satu sesi
@@ -80,37 +81,16 @@ public class GameApp {
                 return;
             }
             try {
-<<<<<<< HEAD
-                switch (mainMenu.choose(key)) {
-                    case START_GAME -> {
-                        DifficultyChoice choice = chooseDifficulty();
-                        if (choice == null) {
-                            return;
-                        }
-                        if (choice != DifficultyChoice.BACK && !playSession(choice.difficulty().orElseThrow())) {
-                            return;
-                        }
-                    }
-                    case HOW_TO_PLAY -> {
-                        screen.drawText(HowToPlay.TITLE, HowToPlay.LINES);
-                        if (screen.readKey().isClosed()) {
-                            return;
-                        }
-                    }
-                    case EXIT -> {
-                        return;
-                    }
-=======
                 boolean keepRunning = switch (mainMenu.choose(key)) {
                     case START_GAME -> startSession(1);
                     case MULTIPLAYER -> startSession(2);
                     case MAP_MAKER -> new MapMakerSession(screen, editor, MapEditor.CUSTOM_MAP).run();
-                    case HOW_TO_PLAY -> showText(HowToPlay.TITLE, HowToPlay.LINES);
+                    case HOW_TO_PLAY -> showText(HowToPlay.TITLE, HowToPlay.LINES)
+                            && showText(HowToPlay.BONUS_TITLE, HowToPlay.BONUS_LINES);
                     case EXIT -> false;
                 };
                 if (!keepRunning) {
                     return;
->>>>>>> origin/feat/B01-gui
                 }
             } catch (InvalidInputException e) {
                 message = e.getMessage();
@@ -130,14 +110,19 @@ public class GameApp {
      * @return false jika jendela ditutup sehingga program harus berhenti
      */
     private boolean startSession(int players) {
+        Optional<Difficulty> difficulty;
         Optional<Path> map;
         try {
-            map = chooseMap();
+            difficulty = chooseDifficulty(players);
+            if (difficulty.isEmpty()) {
+                return true;
+            }
+            map = chooseMap(difficulty.get());
         } catch (WindowClosedException e) {
             return false;
         }
         if (map.isEmpty()) {
-            return true; // kembali ke menu utama
+            return true;
         }
         if (players > 1) {
             List<String> lines = new ArrayList<>(List.of(
@@ -157,7 +142,7 @@ public class GameApp {
                 return false;
             }
         }
-        return playSession(new GameSetup(players, map.get()));
+        return playSession(new GameSetup(players, map.get(), difficulty.get()));
     }
 
     /**
@@ -165,12 +150,13 @@ public class GameApp {
      *
      * @return kosong jika pemain membatalkan (Esc)
      */
-    private Optional<Path> chooseMap() throws WindowClosedException {
+    private Optional<Path> chooseMap(Difficulty difficulty) throws WindowClosedException {
+        Path builtIn = difficulty.mapPath();
         if (!Files.exists(MapEditor.CUSTOM_MAP)) {
-            return Optional.of(defaultMap);
+            return Optional.of(builtIn);
         }
         Menu<Path> menu = new Menu<Path>("PILIH MAP")
-                .add('1', "Map bawaan (" + editor.getTheme().displayName() + ")", defaultMap)
+                .add('1', "Map bawaan (" + difficulty.label() + ")", builtIn)
                 .add('2', "Map buatan (" + MapEditor.CUSTOM_MAP.getFileName() + ")", MapEditor.CUSTOM_MAP);
         String message = "Esc untuk kembali.";
         while (true) {
@@ -195,44 +181,54 @@ public class GameApp {
      *
      * @return false jika jendela ditutup sehingga program harus berhenti
      */
-<<<<<<< HEAD
-    private DifficultyChoice chooseDifficulty() {
+    private Optional<Difficulty> chooseDifficulty(int players) throws WindowClosedException {
+        Menu<DifficultyChoice> difficultyMenu = DifficultyChoice.createMenu(
+                d -> highScores.best(new GameSetup(players, d.mapPath(), d).scoreKey()));
         String message = null;
         while (true) {
             screen.drawMenu(difficultyMenu, message);
             Key key = screen.readKey();
             if (key.isClosed()) {
-                return null;
+                throw new WindowClosedException();
             }
             try {
-                return difficultyMenu.choose(key);
+                return difficultyMenu.choose(key).difficulty();
             } catch (InvalidInputException e) {
                 message = e.getMessage();
             }
         }
     }
 
-    private boolean playSession(Difficulty difficulty) {
-=======
+    private enum SessionEnd { MENU, RETRY, CLOSED }
+
     private boolean playSession(GameSetup setup) {
+        SessionEnd end;
+        do {
+            end = runSession(setup);
+        } while (end == SessionEnd.RETRY);
+        return end != SessionEnd.CLOSED;
+    }
+
+    private SessionEnd runSession(GameSetup setup) {
         GameManager game = new GameManager(worldFactory.apply(setup));
         game.addStateListener((previous, current) -> {
             if (current.isGameOver()) {
+                boolean isNew = highScores.submit(setup.scoreKey(), game.getScore());
+                game.setRecord(highScores.best(setup.scoreKey()), isNew);
                 screen.drawGameOver(game);
             } else if (current == GameState.PLAYING && previous == GameState.PAUSED) {
                 screen.drawGame(game);
             }
         });
->>>>>>> origin/feat/B01-gui
         try {
-            game.startGame(new GameLoop(game, screen), difficulty);
+            game.startGame(new GameLoop(game, screen), setup.difficulty());
         } catch (GameInitException e) {
             LOG.warning("Gagal memulai permainan: " + e.getMessage());
             List<String> lines = new ArrayList<>(e.getMessage().lines().toList());
             lines.add("");
             lines.add("Perbaiki map lewat Map Maker, lalu coba lagi.");
             lines.add("Tekan tombol apa saja untuk kembali ke menu.");
-            return showText("PERMAINAN TIDAK DAPAT DIMULAI", lines);
+            return showText("PERMAINAN TIDAK DAPAT DIMULAI", lines) ? SessionEnd.MENU : SessionEnd.CLOSED;
         }
         InputHandler input = new InputHandler(game, screen, new KeyBindings(setup.players()), pauseMenu);
         Thread inputThread = new Thread(input, "input");
@@ -242,11 +238,14 @@ public class GameApp {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             game.backToMenu();
-            return false;
+            return SessionEnd.CLOSED;
         } finally {
             game.backToMenu();
         }
-        return !input.isWindowClosed();
+        if (input.isWindowClosed()) {
+            return SessionEnd.CLOSED;
+        }
+        return input.isRetryRequested() ? SessionEnd.RETRY : SessionEnd.MENU;
     }
 
     /** Jendela ditutup saat menunggu pilihan. */

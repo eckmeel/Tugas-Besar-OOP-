@@ -29,6 +29,7 @@ public class InputHandler implements Runnable {
 
     private volatile boolean sessionOver;
     private volatile boolean windowClosed;
+    private volatile boolean retryRequested;
 
     public InputHandler(GameManager game, GameScreen screen, KeyBindings bindings, Menu<PauseChoice> pauseMenu) {
         this.game = game;
@@ -88,7 +89,10 @@ public class InputHandler implements Runnable {
     }
 
     private void onGameOver(Key key) {
-        if (key.kind() == Key.Kind.ENTER) {
+        if (key.is('r')) {
+            retryRequested = true;
+            finish();
+        } else if (key.kind() == Key.Kind.ENTER) {
             finish();
         }
     }
@@ -110,6 +114,10 @@ public class InputHandler implements Runnable {
     /** True jika sesi berakhir karena jendela/terminal ditutup. */
     public boolean isWindowClosed() {
         return windowClosed;
+    }
+
+    public boolean isRetryRequested() {
+        return retryRequested && !windowClosed;
     }
 
     /** Dipakai jika state berubah ke MENU dari luar thread input. */

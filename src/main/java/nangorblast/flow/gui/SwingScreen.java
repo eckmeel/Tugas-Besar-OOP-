@@ -31,6 +31,7 @@ import javax.swing.WindowConstants;
 import nangorblast.core.GameManager;
 import nangorblast.core.GameState;
 import nangorblast.core.GameWorld;
+import nangorblast.core.SoundCue;
 import nangorblast.flow.GameScreen;
 import nangorblast.flow.Key;
 import nangorblast.flow.MapMakerView;
@@ -57,6 +58,8 @@ public class SwingScreen implements GameScreen {
     private final BlockingQueue<Key> keys = new LinkedBlockingQueue<>();
     private final Canvas canvas = new Canvas();
     private final GameMusic music = new GameMusic();
+    private final SoundEffects sfx = new SoundEffects();
+    private volatile GameWorld soundWorld;
     private volatile Scene scene = new Scene.TextScene("NANGOR BLAST", List.of("Memuat..."));
     private JFrame frame;
     private Timer animation;
@@ -89,6 +92,7 @@ public class SwingScreen implements GameScreen {
     @Override
     public void close() {
         music.close();
+        sfx.close();
         runOnEdt(() -> {
             if (animation != null) {
                 animation.stop();
@@ -164,6 +168,11 @@ public class SwingScreen implements GameScreen {
 
     @Override
     public void drawGame(GameManager game) {
+        GameWorld world = game.getWorld();
+        if (world != soundWorld) {
+            soundWorld = world;
+            world.addSoundListener(sfx::play);
+        }
         music.play(GameMusic.Tune.THEME);
         show(playScene(game));
     }
@@ -179,7 +188,8 @@ public class SwingScreen implements GameScreen {
         boolean win = game.getState() == GameState.WIN;
         music.play(win ? GameMusic.Tune.WIN : GameMusic.Tune.LOSE);
         String reason = game.getWorld().playerLives() <= 0 ? "Nyawa habis." : "Waktu habis.";
-        show(new Scene.GameOverScene(win, game.getScore(), game.getWinBonus(), reason));
+        show(new Scene.GameOverScene(win, game.getScore(), game.getWinBonus(), reason,
+                game.getBestScore(), game.isNewRecord()));
     }
 
     @Override
@@ -193,7 +203,8 @@ public class SwingScreen implements GameScreen {
         Scene.Hud hud = new Scene.Hud(
                 IntStream.range(0, players).mapToObj(world::playerLives).toList(),
                 game.getScore(), game.getSecondsLeft(),
-                IntStream.range(0, players).mapToObj(world::selectedBombLabel).toList());
+                IntStream.range(0, players).mapToObj(world::selectedBombLabel).toList(),
+                world.bossHealth(), world.bossMaxHealth(), world.bossVulnerable());
         return new Scene.PlayScene(hud, List.copyOf(world.mapLines()));
     }
 
@@ -253,6 +264,7 @@ public class SwingScreen implements GameScreen {
                 public void keyPressed(KeyEvent e) {
                     if (e.getKeyCode() == KeyEvent.VK_M) {
                         music.toggleMute();
+                        sfx.setMuted(music.isMuted());
                         return;
                     }
                     Optional<Key> key = toKey(e);
@@ -266,6 +278,9 @@ public class SwingScreen implements GameScreen {
                             keys.offer(key.get());
                         }
                         return;
+                    }
+                    if (isMenuKey(e.getKeyCode())) {
+                        sfx.play(SoundCue.MENU_CLICK);
                     }
                     keys.offer(key.get());
                 }
@@ -290,12 +305,24 @@ public class SwingScreen implements GameScreen {
                     int by = (int) ((e.getY() - fit.offsetY()) / fit.scale());
                     for (SceneRenderer.Hit hit : hits) {
                         if (hit.area().contains(bx, by)) {
+                            sfx.play(SoundCue.MENU_CLICK);
                             keys.offer(hit.key());
                             return;
                         }
                     }
                 }
             });
+        }
+
+        private boolean isMenuKey(int code) {
+            Scene current = scene;
+            if (current instanceof Scene.EditorScene) {
+                return false;
+            }
+            if (current instanceof Scene.PlayScene) {
+                return code == KeyEvent.VK_P || code == KeyEvent.VK_ESCAPE;
+            }
+            return true;
         }
 
         /** Kirim ulang tombol gerak yang ditahan, hanya saat layar permainan aktif. */

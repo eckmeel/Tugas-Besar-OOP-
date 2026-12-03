@@ -147,6 +147,10 @@ final class GameMusic {
         }
     }
 
+    synchronized boolean isMuted() {
+        return muted;
+    }
+
     synchronized void toggleMute() {
         muted = !muted;
         if (muted) {

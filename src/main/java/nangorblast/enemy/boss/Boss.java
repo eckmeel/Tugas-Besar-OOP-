@@ -35,14 +35,14 @@ public abstract class Boss extends Enemy {
     private final String bossName;
     private final int maxHealth;
 
-    private volatile BossState state = BossState.IDLE;
+    private volatile BossState state = BossState.COOLDOWN;
     private volatile int currentPhase = 1;
     private volatile boolean vulnerable;
     private volatile AttackPlan currentPlan;
     private AttackPattern lastPattern;
     private AttackPattern queuedPattern;
     private double stateTimer;
-    private double attackCooldown;
+    private double attackCooldown = COOLDOWN_TIME;
 
     private final Queue<Enemy> pendingSpawns = new ConcurrentLinkedQueue<>();
 
@@ -223,14 +223,14 @@ public abstract class Boss extends Enemy {
 
     @Override
     protected void onReset() {
-        state = BossState.IDLE;
+        state = BossState.COOLDOWN;
         currentPhase = 1;
         vulnerable = false;
         currentPlan = null;
         lastPattern = null;
         queuedPattern = null;
         stateTimer = 0;
-        attackCooldown = 0;
+        attackCooldown = COOLDOWN_TIME;
         pendingSpawns.clear();
     }
 

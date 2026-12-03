@@ -1,6 +1,7 @@
 package nangorblast.core;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import nangorblast.core.exception.GameInitException;
 
@@ -58,6 +59,20 @@ public interface GameWorld {
 
     /** Daftarkan pendengar kejadian, misalnya ScoreManager untuk skor musuh. */
     void addEventListener(GameEventListener listener);
+
+    default void addSoundListener(Consumer<SoundCue> listener) { }
+
+    default int bossHealth() {
+        return -1;
+    }
+
+    default int bossMaxHealth() {
+        return 0;
+    }
+
+    default boolean bossVulnerable() {
+        return false;
+    }
 
     /** Total nyawa seluruh pemain. LOSE jika nilainya 0 (F09.4, B04). */
     int playerLives();
