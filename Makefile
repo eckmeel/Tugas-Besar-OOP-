@@ -3,7 +3,9 @@
 # Library Lanterna diunduh otomatis ke folder lib/ saat pertama kali build.
 #
 #   make          compile seluruh kode ke build/classes
-#   make run      compile lalu jalankan game
+#   make run      compile lalu jalankan game (tampilan terminal Lanterna)
+#   make gui      compile lalu jalankan game dengan GUI Swing (bonus B01)
+#   make run ARGS=--gui   sama dengan make gui; ARGS diteruskan ke program
 #   make jar      bikin build/NangorBlast.jar
 #   make clean    hapus folder build
 
@@ -33,7 +35,7 @@ RUN_CP := $(OUT)$(CPSEP)$(LANTERNA)
 rwildcard = $(foreach d,$(wildcard $(1:=/*)),$(call rwildcard,$d,$2) $(filter $(subst *,%,$2),$d))
 SOURCES := $(call rwildcard,$(SRC_DIR),*.java)
 
-.PHONY: all build run jar clean deps
+.PHONY: all build run gui jar clean deps
 
 all: build
 
@@ -49,7 +51,10 @@ build: $(SOURCES) $(LANTERNA)
 	$(JAVAC) $(JFLAGS) -cp $(LANTERNA) -d $(OUT) $(SOURCES)
 
 run: build
-	$(JAVA) -cp "$(RUN_CP)" $(MAIN)
+	$(JAVA) -cp "$(RUN_CP)" $(MAIN) $(ARGS)
+
+gui: build
+	$(JAVA) -cp "$(RUN_CP)" $(MAIN) --gui
 
 jar: build
 	$(JAR) --create --file $(JARFILE) --main-class $(MAIN) --manifest scripts/manifest.txt -C $(OUT) .

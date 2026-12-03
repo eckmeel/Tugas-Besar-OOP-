@@ -33,7 +33,7 @@ Pemain mengendalikan **Deeper** untuk menyelidiki lorong bawah tanah di Nangor F
 | F07 | Map | `nangorblast.map` | ⬜ Belum |
 | F08 | Score | `nangorblast.score` | 🟨 Core selesai, menunggu integrasi |
 | F09 | Game Flow | `nangorblast.flow` | 🟨 Core selesai, menunggu integrasi |
-| B01 | GUI | | ⬜ Belum |
+| B01 | GUI | `nangorblast.flow.gui` | ✅ Selesai (`--gui`) |
 | B02 | Bomb Kick | | ⬜ Belum |
 | B03 | Map Maker | | ⬜ Belum |
 | B04 | Local Multiplayer | | ⬜ Belum |
@@ -78,7 +78,8 @@ Setiap anggota mengerjakan di folder package fiturnya masing-masing. Kelas yang 
 
 ```bash
 make          # compile
-make run      # compile lalu jalankan
+make run      # compile lalu jalankan (tampilan terminal)
+make gui      # compile lalu jalankan dengan GUI (bonus B01)
 make jar      # bikin build/NangorBlast.jar
 make clean    # hapus hasil build
 ```
@@ -94,6 +95,20 @@ Di Linux/macOS game berjalan langsung di terminal. Di Windows, game membuka jend
 ```bash
 java -cp "build/classes:lib/lanterna-3.1.3.jar" nangorblast.Main --window
 ```
+
+### GUI (bonus B01)
+
+Argumen `--gui` membuka tampilan GUI berbasis Java Swing (bawaan JDK, tanpa library tambahan):
+
+```bash
+make gui
+make run ARGS=--gui
+java -jar build/NangorBlast.jar --gui
+```
+
+GUI memakai alur permainan yang sama dengan tampilan terminal. Kelas `nangorblast.flow.gui.SwingScreen`
+hanya mengimplementasikan interface `GameScreen` (bagian View pada pola MVC), sehingga logika permainan tidak
+berubah. Menu, pause, dan layar akhir juga bisa dipilih dengan klik mouse.
 
 Log permainan (termasuk nama thread) ditulis ke `logs/nangorblast.log`.
 
