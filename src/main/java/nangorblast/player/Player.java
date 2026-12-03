@@ -105,6 +105,25 @@ public class Player implements Updatable {
         return tryMove(d, canEnter, 1.0);
     }
 
+    /** Hadapkan player ke arah {@code d} tanpa berpindah tile. */
+    public synchronized void face(Direction d) {
+        direction = d;
+    }
+
+    /** True jika player masih harus menunggu sebelum aksi langkah berikutnya. */
+    public synchronized boolean isMoveCoolingDown() {
+        return moveCooldown > 0;
+    }
+
+    /**
+     * Pakai satu "jatah langkah" tanpa berpindah, misalnya saat menendang
+     * bomb (B02), supaya tombol yang ditahan tidak menendang berkali-kali.
+     */
+    public synchronized void startMoveCooldown(double terrainMultiplier) {
+        double multiplier = terrainMultiplier > 0 ? terrainMultiplier : 1.0;
+        moveCooldown = 1.0 / (getSpeed() * multiplier);
+    }
+
     // ------------------------------------------------------------------
     // F01.2.2 Nyawa dan F01.2.4 Respawn
     // ------------------------------------------------------------------

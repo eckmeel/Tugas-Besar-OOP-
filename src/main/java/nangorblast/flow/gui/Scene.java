@@ -2,6 +2,8 @@ package nangorblast.flow.gui;
 
 import java.util.List;
 
+import nangorblast.flow.MapMakerView;
+
 /**
  * Salinan (snapshot) apa yang harus digambar di layar.
  *
@@ -15,8 +17,20 @@ sealed interface Scene {
     /** Satu pilihan menu, misalnya tombol '1' dengan teks "Start Game". */
     record Option(char key, String label) { }
 
-    /** Informasi di bagian atas layar permainan (F08, F02.3). */
-    record Hud(int lives, int score, int secondsLeft, String bomb) { }
+    /**
+     * Informasi di bagian atas layar permainan (F08, F02.3). {@code lives}
+     * dan {@code bombs} berisi satu elemen per pemain (dua pada B04).
+     */
+    record Hud(List<Integer> lives, int score, int secondsLeft, List<String> bombs) {
+        public Hud {
+            lives = List.copyOf(lives);
+            bombs = List.copyOf(bombs);
+        }
+
+        boolean coop() {
+            return lives.size() > 1;
+        }
+    }
 
     /** Menu utama (F09.1). */
     record MenuScene(String title, List<Option> options, String message) implements Scene { }
@@ -29,6 +43,9 @@ sealed interface Scene {
 
     /** Layar permainan yang dijeda dengan menu pause di atasnya (F09.5). */
     record PauseScene(PlayScene play, String title, List<Option> options, String message) implements Scene { }
+
+    /** Map Maker (B03). */
+    record EditorScene(MapMakerView view) implements Scene { }
 
     /** Layar akhir WIN/LOSE beserta skor akhir (F09.4). */
     record GameOverScene(boolean win, int finalScore, int winBonus, String reason) implements Scene { }

@@ -37,7 +37,7 @@ public class GameManager {
     private final ScoreManager scoreManager;
     private final GameTimer timer;
     private final AtomicReference<GameState> state = new AtomicReference<>(GameState.MENU);
-    private final BlockingQueue<GameCommand> commands = new LinkedBlockingQueue<>();
+    private final BlockingQueue<PlayerCommand> commands = new LinkedBlockingQueue<>();
     private final List<GameStateListener> stateListeners = new CopyOnWriteArrayList<>();
     private final List<TickLoop> runningLoops = new CopyOnWriteArrayList<>();
 
@@ -111,6 +111,11 @@ public class GameManager {
 
     /** Dipanggil thread input. Perintah dijalankan pada tick berikutnya. */
     public void submit(GameCommand command) {
+        submit(PlayerCommand.of(command));
+    }
+
+    /** Perintah milik pemain tertentu (B04 Local Multiplayer). */
+    public void submit(PlayerCommand command) {
         if (state.get() == GameState.PLAYING) {
             commands.offer(command);
         }
@@ -124,7 +129,7 @@ public class GameManager {
         if (state.get() != GameState.PLAYING) {
             return;
         }
-        GameCommand command;
+        PlayerCommand command;
         while ((command = commands.poll()) != null) {
             world.handle(command);
         }
@@ -137,7 +142,7 @@ public class GameManager {
     public void checkGameOver() {
         if (world.playerLives() <= 0 || timer.isTimeUp()) {
             endGame(GameState.LOSE);
-        } else if (world.allEnemiesDefeated() && world.isPlayerAtExit()) {
+        } else if (world.isWinConditionMet()) {
             endGame(GameState.WIN);
         }
     }

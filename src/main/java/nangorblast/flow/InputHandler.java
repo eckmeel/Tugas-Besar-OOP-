@@ -67,7 +67,7 @@ public class InputHandler implements Runnable {
             }
             return;
         }
-        bindings.commandFor(key).ifPresent(game::submit);
+        bindings.actionFor(key).ifPresent(game::submit);
     }
 
     private void onPaused(Key key) {

@@ -1,5 +1,6 @@
 package nangorblast.enemy;
 
+import java.util.Collection;
 import java.util.Random;
 
 import nangorblast.common.Position;
@@ -41,8 +42,31 @@ public interface EnemyContext {
         return inBounds(p);
     }
 
-    /** Posisi player saat ini. */
+    /** Posisi player saat ini (pada mode 2 pemain: player aktif pertama). */
     Position playerPosition();
+
+    /**
+     * Posisi player aktif terdekat dari {@code from}, dipakai enemy yang
+     * mengejar. Default: satu-satunya player (B04 meng-override).
+     */
+    default Position nearestPlayer(Position from) {
+        return playerPosition();
+    }
+
+    /**
+     * Beri damage ke setiap player aktif yang berada di salah satu tile.
+     * Player yang invulnerable tetap dianggap "terkena" tetapi nyawanya tidak
+     * berkurang (diurus F01).
+     *
+     * @return true jika ada player di salah satu tile tersebut
+     */
+    default boolean damagePlayersAt(Collection<Position> tiles, String source) {
+        if (tiles.contains(playerPosition())) {
+            damagePlayer(source);
+            return true;
+        }
+        return false;
+    }
 
     /**
      * Minta player kehilangan 1 nyawa. Player yang sedang invulnerable

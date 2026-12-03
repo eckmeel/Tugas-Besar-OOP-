@@ -90,7 +90,8 @@ final class TilePainter {
             case 'g' -> gate(g, x, y, s, false);
             case 'L' -> laser(g, x, y, s, pulse);
             case 'X' -> exit(g, x, y, s);
-            case 'P' -> player(g, x, y, s);
+            case 'P' -> player(g, x, y, s, new Color(0x1565C0));
+            case '2' -> player(g, x, y, s, new Color(0xC62828));
             case 'E' -> enemy(g, x, y, s);
             case 'B' -> boss(g, x, y, s, pulse);
             case 'o' -> bomb(g, x, y, s, pulse, new Color(0x222222), null);
@@ -232,11 +233,12 @@ final class TilePainter {
     // Entitas
     // ------------------------------------------------------------------
 
-    private static void player(Graphics2D g, int x, int y, int s) {
+    /** Deeper; Player 2 pada Local Multiplayer (B04) memakai baju merah. */
+    private static void player(Graphics2D g, int x, int y, int s, Color shirt) {
         int m = s / 8;
         g.setColor(new Color(0, 0, 0, 50));
         g.fillOval(x + m + 2, y + s - m - 6, s - 2 * m - 4, 8);
-        g.setColor(new Color(0x1565C0));
+        g.setColor(shirt);
         g.fillRoundRect(x + m + s / 8, y + s / 2, s - 2 * m - s / 4, s / 2 - m, 10, 10);
         g.setColor(new Color(0xFFE0B2));
         g.fill(new Ellipse2D.Double(x + s * 0.25, y + s * 0.12, s * 0.5, s * 0.46));

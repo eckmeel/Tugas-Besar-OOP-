@@ -10,12 +10,14 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import nangorblast.flow.Key;
+import nangorblast.flow.MapMakerView;
 
 /**
  * Menggambar satu {@link Scene} ke Graphics2D.
@@ -49,8 +51,14 @@ final class SceneRenderer {
         {"G", "Gate tertutup"}, {"o", "Bomb"}, {"!", "Serangan boss"}, {"r", "Remote Detonator"},
     };
     private static final String[][] CONTROLS = {
-        {"WASD / panah", "Gerak"}, {"B / Spasi", "Pasang bomb"}, {"N / E / R", "Normal/Pumped/Remote"},
+        {"WASD / panah", "Gerak / tendang bomb"}, {"B / Spasi", "Pasang bomb"}, {"N / E / R", "Normal/Pumped/Remote"},
         {"Q", "Ledakkan Remote"}, {"P / Esc", "Pause"},
+    };
+    /** Kontrol Local Multiplayer (B04). */
+    private static final String[][] COOP_CONTROLS = {
+        {"P1 WASD", "Gerak / tendang"}, {"P1 B / Spasi", "Pasang bomb"}, {"P1 N/E/R, Q", "Pilih / detonate"},
+        {"P2 Panah/IJKL", "Gerak / tendang"}, {"P2 O / Enter", "Pasang bomb"}, {"P2 7/8/9, U", "Pilih / detonate"},
+        {"P / Esc", "Pause"},
     };
 
     /** Area yang bisa diklik mouse, dalam koordinat dasar. */
@@ -112,6 +120,7 @@ final class SceneRenderer {
             case Scene.PlayScene p -> play(g, p, pulse);
             case Scene.PauseScene p -> pause(g, p, pulse, hits);
             case Scene.GameOverScene o -> gameOver(g, o, pulse, hits);
+            case Scene.EditorScene e -> editor(g, e.view(), pulse);
         }
     }
 
@@ -126,26 +135,31 @@ final class SceneRenderer {
         centered(g, "Bantu Deeper menetralkan makhluk anomali di Nangor Falls!", BASE_W / 2, 168,
                 font(Font.SANS_SERIF, Font.PLAIN, 16));
 
-        int pw = 380;
+        boolean many = m.options().size() > 3;
+        int step = many ? 46 : 58;
+        int pw = many ? 420 : 380;
         int px = (BASE_W - pw) / 2;
-        int py = 200;
-        int ph = 70 + m.options().size() * 58 + (m.message() == null ? 0 : 34);
+        int py = many ? 182 : 200;
+        int ph = 70 + m.options().size() * step + (m.message() == null ? 0 : 34);
         panel(g, px, py, pw, ph);
         g.setColor(GOLD);
         centered(g, m.title(), BASE_W / 2, py + 40, font(Font.SANS_SERIF, Font.BOLD, 20));
         int y = py + 62;
         for (Scene.Option o : m.options()) {
-            button(g, px + 30, y, pw - 60, 46, o, false);
-            addHit(hits, px + 30, y, pw - 60, 46, Key.of(o.key()));
-            y += 58;
+            button(g, px + 30, y, pw - 60, step - 12, o, false);
+            addHit(hits, px + 30, y, pw - 60, step - 12, Key.of(o.key()));
+            y += step;
         }
         if (m.message() != null) {
             g.setColor(DANGER);
             centered(g, m.message(), BASE_W / 2, y + 14, font(Font.SANS_SERIF, Font.BOLD, 14));
         }
-        g.setColor(MUTED);
-        centered(g, "Tekan angka pilihan atau klik tombolnya.", BASE_W / 2, BASE_H - 62,
-                font(Font.SANS_SERIF, Font.PLAIN, 13));
+        int hintY = py + ph + 26;
+        if (hintY <= BASE_H - 50) { // jangan menimpa hiasan tile di bawah layar
+            g.setColor(MUTED);
+            centered(g, "Tekan angka pilihan atau klik tombolnya.", BASE_W / 2, hintY,
+                    font(Font.SANS_SERIF, Font.PLAIN, 13));
+        }
     }
 
     private static void text(Graphics2D g, Scene.TextScene t) {
@@ -176,13 +190,14 @@ final class SceneRenderer {
         int rows = p.map().size();
         int cols = rows == 0 ? 0 : p.map().get(0).length();
         // Bagian yang diam (latar HUD, bayangan map, panel legenda) digambar sekali lalu di-cache.
-        drawCached(g, "play:" + cols + "x" + rows, cg -> {
+        boolean coop = p.hud().coop();
+        drawCached(g, "play:" + cols + "x" + rows + (coop ? ":coop" : ""), cg -> {
             cg.setColor(BG);
             cg.fillRect(0, 0, BASE_W, BASE_H);
-            hudBackground(cg);
+            hudBackground(cg, coop);
             cg.setColor(new Color(0, 0, 0, 120));
             cg.fillRoundRect(MAP_X - 6, MAP_Y - 6, cols * TILE + 12, rows * TILE + 12, 14, 14);
-            sidebar(cg, MAP_X + cols * TILE + 24, 0);
+            sidebar(cg, MAP_X + cols * TILE + 24, coop);
         });
         hudValues(g, p.hud());
         for (int r = 0; r < rows; r++) {
@@ -193,7 +208,7 @@ final class SceneRenderer {
         }
     }
 
-    private static void hudBackground(Graphics2D g) {
+    private static void hudBackground(Graphics2D g, boolean coop) {
         g.setPaint(new GradientPaint(0, 0, new Color(0x1C2230), 0, 64, new Color(0x151922)));
         g.fillRect(0, 0, BASE_W, 64);
         g.setColor(PANEL_EDGE);
@@ -201,20 +216,38 @@ final class SceneRenderer {
         g.setColor(ACCENT);
         g.setFont(font(Font.SANS_SERIF, Font.BOLD, 24));
         g.drawString("NANGOR BLAST", 24, 41);
-        chipLabel(g, HUD_LIVES_X, "NYAWA");
+        if (!coop) {
+            chipLabel(g, HUD_LIVES_X, "NYAWA");
+        }
         chipLabel(g, HUD_SCORE_X, "SKOR");
         chipLabel(g, HUD_TIME_X, "WAKTU");
         chipLabel(g, HUD_BOMB_X, "BOMB");
     }
 
     private static void hudValues(Graphics2D g, Scene.Hud hud) {
-        for (int i = 0; i < Math.max(hud.lives(), 0); i++) {
-            TilePainter.heart(g, HUD_LIVES_X + i * 26 - 4, 24, 30);
+        if (hud.coop()) {
+            // B04: satu baris kecil per pemain untuk nyawa dan bomb terpilih.
+            for (int p = 0; p < hud.lives().size(); p++) {
+                int y = 8 + p * 26;
+                g.setColor(p == 0 ? ACCENT : DANGER);
+                g.setFont(font(Font.SANS_SERIF, Font.BOLD, 13));
+                g.drawString("P" + (p + 1), HUD_LIVES_X - 30, y + 17);
+                for (int i = 0; i < Math.max(hud.lives().get(p), 0); i++) {
+                    TilePainter.heart(g, HUD_LIVES_X + i * 20 - 4, y, 22);
+                }
+                g.setColor(GOLD);
+                g.setFont(font(Font.SANS_SERIF, Font.BOLD, 14));
+                g.drawString("P" + (p + 1) + " " + hud.bombs().get(p), HUD_BOMB_X, 34 + p * 20);
+            }
+        } else {
+            for (int i = 0; i < Math.max(hud.lives().get(0), 0); i++) {
+                TilePainter.heart(g, HUD_LIVES_X + i * 26 - 4, 24, 30);
+            }
+            chipValue(g, HUD_BOMB_X, hud.bombs().get(0), GOLD);
         }
         chipValue(g, HUD_SCORE_X, String.valueOf(hud.score()), TEXT);
         int t = hud.secondsLeft();
         chipValue(g, HUD_TIME_X, String.format("%d:%02d", t / 60, t % 60), t <= 30 ? DANGER : TEXT);
-        chipValue(g, HUD_BOMB_X, hud.bomb(), GOLD);
     }
 
     private static void chipLabel(Graphics2D g, int x, String label) {
@@ -261,7 +294,17 @@ final class SceneRenderer {
         g.setTransform(t);
     }
 
-    private static void sidebar(Graphics2D g, int x, double pulse) {
+    private static void sidebar(Graphics2D g, int x, boolean coop) {
+        double pulse = 0;
+        String[][] legend = LEGEND;
+        String[][] controls = CONTROLS;
+        if (coop) {
+            List<String[]> l = new ArrayList<>(List.of(LEGEND));
+            l.add(1, new String[] {"2", "Player 2"});
+            l.add(new String[] {"*", "Ledakan"});
+            legend = l.toArray(String[][]::new);
+            controls = COOP_CONTROLS;
+        }
         int w = BASE_W - x - 24;
         panel(g, x, MAP_Y - 6, w, 452);
         g.setColor(GOLD);
@@ -269,28 +312,28 @@ final class SceneRenderer {
         g.drawString("LEGENDA", x + 16, MAP_Y + 18);
         g.setFont(font(Font.SANS_SERIF, Font.PLAIN, 13));
         int y = MAP_Y + 30;
-        for (int i = 0; i < LEGEND.length; i++) {
+        for (int i = 0; i < legend.length; i++) {
             int col = i % 2;
             int row = i / 2;
             int ix = x + 14 + col * (w / 2 - 6);
             int iy = y + row * 32;
-            sprite(g, LEGEND[i][0].charAt(0), ix, iy, 26, pulse, false);
+            sprite(g, legend[i][0].charAt(0), ix, iy, 26, pulse, false);
             g.setColor(TEXT);
             g.setFont(font(Font.SANS_SERIF, Font.PLAIN, 11));
-            g.drawString(LEGEND[i][1], ix + 32, iy + 18);
+            g.drawString(legend[i][1], ix + 32, iy + 18);
         }
-        y += (LEGEND.length / 2) * 32 + 22;
+        y += ((legend.length + 1) / 2) * 32 + 22;
         g.setColor(GOLD);
         g.setFont(font(Font.SANS_SERIF, Font.BOLD, 14));
         g.drawString("KONTROL", x + 16, y);
         y += 20;
-        for (String[] c : CONTROLS) {
+        for (String[] c : controls) {
             g.setColor(ACCENT);
             g.setFont(font(Font.SANS_SERIF, Font.BOLD, 12));
             g.drawString(c[0], x + 16, y);
             g.setColor(TEXT);
             g.setFont(font(Font.SANS_SERIF, Font.PLAIN, 12));
-            g.drawString(c[1], x + 118, y);
+            g.drawString(c[1], x + (coop ? 128 : 118), y);
             y += 20;
         }
     }
@@ -346,6 +389,108 @@ final class SceneRenderer {
         Scene.Option back = new Scene.Option('↵', "Kembali ke menu utama (Enter)");
         button(g, px + 90, py + 260, pw - 180, 44, back, true);
         addHit(hits, px + 90, py + 260, pw - 180, 44, Key.special(Key.Kind.ENTER));
+    }
+
+    // ------------------------------------------------------------------
+    // Map Maker (B03)
+    // ------------------------------------------------------------------
+
+    private static final int EDIT_TILE = 38;
+    private static final int EDIT_Y = 78;
+
+    private static void editor(Graphics2D g, MapMakerView v, double pulse) {
+        int rows = v.rows().size();
+        int cols = rows == 0 ? 0 : v.rows().get(0).length();
+        g.setPaint(new GradientPaint(0, 0, new Color(0x1C2230), 0, 60, new Color(0x151922)));
+        g.fillRect(0, 0, BASE_W, 60);
+        g.setColor(PANEL_EDGE);
+        g.drawLine(0, 60, BASE_W, 60);
+        g.setColor(ACCENT);
+        g.setFont(font(Font.SANS_SERIF, Font.BOLD, 24));
+        g.drawString("MAP MAKER", 24, 39);
+        g.setColor(MUTED);
+        g.setFont(font(Font.SANS_SERIF, Font.PLAIN, 13));
+        g.drawString("Kursor kolom " + (v.cursorX() + 1) + " baris " + (v.cursorY() + 1), 200, 26);
+        g.setColor(GOLD);
+        g.setFont(font(Font.SANS_SERIF, Font.BOLD, 15));
+        g.drawString("Isi: " + v.brushLabel(), 200, 46);
+
+        g.setColor(new Color(0, 0, 0, 120));
+        g.fillRoundRect(MAP_X - 6, EDIT_Y - 6, cols * EDIT_TILE + 12, rows * EDIT_TILE + 12, 14, 14);
+        for (int r = 0; r < rows; r++) {
+            String line = v.rows().get(r);
+            for (int c = 0; c < line.length(); c++) {
+                sprite(g, line.charAt(c), MAP_X + c * EDIT_TILE, EDIT_Y + r * EDIT_TILE, EDIT_TILE, 0, (r + c) % 2 == 1);
+            }
+        }
+        // Kursor: bingkai berdenyut dan pratinjau isi terpilih.
+        int cx = MAP_X + v.cursorX() * EDIT_TILE;
+        int cy = EDIT_Y + v.cursorY() * EDIT_TILE;
+        g.setColor(new Color(255, 202, 40, 70 + (int) (pulse * 80)));
+        g.fillRect(cx, cy, EDIT_TILE, EDIT_TILE);
+        g.setColor(GOLD);
+        g.setStroke(new BasicStroke(3f));
+        g.drawRect(cx + 1, cy + 1, EDIT_TILE - 3, EDIT_TILE - 3);
+        g.setStroke(new BasicStroke(1f));
+
+        // Pesan status dan hasil validasi di bawah map.
+        int y = EDIT_Y + rows * EDIT_TILE + 26;
+        if (!v.status().isEmpty()) {
+            g.setColor(v.error() ? DANGER : new Color(0x69F0AE));
+            g.setFont(font(Font.SANS_SERIF, Font.BOLD, 14));
+            g.drawString(v.status(), MAP_X, y);
+            y += 19;
+        }
+        g.setColor(v.error() ? new Color(0xFF8A80) : MUTED);
+        g.setFont(font(Font.SANS_SERIF, Font.PLAIN, 12));
+        int room = (BASE_H - 8 - y) / 17 + 1;
+        for (String d : v.details().stream().limit(Math.max(0, room)).toList()) {
+            g.drawString("- " + d, MAP_X + 8, y);
+            y += 17;
+        }
+
+        // Palet dan kontrol di kanan.
+        int x = MAP_X + cols * EDIT_TILE + 24;
+        int w = BASE_W - x - 20;
+        panel(g, x, EDIT_Y - 6, w, BASE_H - EDIT_Y - 14);
+        g.setColor(GOLD);
+        g.setFont(font(Font.SANS_SERIF, Font.BOLD, 14));
+        g.drawString("ISI (Q / E)", x + 16, EDIT_Y + 18);
+        int half = (v.palette().size() + 1) / 2;
+        for (int i = 0; i < v.palette().size(); i++) {
+            int ix = x + 12 + (i / half) * (w / 2 - 4);
+            int iy = EDIT_Y + 30 + (i % half) * 30;
+            boolean selected = i == v.brushIndex();
+            if (selected) {
+                g.setColor(new Color(0x2C3446));
+                g.fillRoundRect(ix - 4, iy - 3, w / 2 - 10, 30, 8, 8);
+                g.setColor(GOLD);
+                g.drawRoundRect(ix - 4, iy - 3, w / 2 - 10, 30, 8, 8);
+            }
+            sprite(g, v.palette().get(i), ix, iy, 24, pulse, false);
+            g.setColor(selected ? GOLD : TEXT);
+            g.setFont(font(Font.SANS_SERIF, selected ? Font.BOLD : Font.PLAIN, 11));
+            g.drawString(shortLabel(v.labels().get(i)), ix + 30, iy + 16);
+        }
+        int cyText = EDIT_Y + 30 + half * 30 + 18;
+        g.setColor(GOLD);
+        g.setFont(font(Font.SANS_SERIF, Font.BOLD, 14));
+        g.drawString("KONTROL", x + 16, cyText);
+        g.setFont(font(Font.SANS_SERIF, Font.PLAIN, 12));
+        g.setColor(TEXT);
+        String[] help = {
+            "WASD / panah : geser kursor", "Spasi / Enter : pasang isi", "X : hapus jadi lantai",
+            "V : validasi   K : simpan", "L : muat map buatan", "N : map kosong   R : map bawaan",
+            "Esc / P : kembali ke menu",
+        };
+        for (String h : help) {
+            cyText += 18;
+            g.drawString(h, x + 16, cyText);
+        }
+    }
+
+    private static String shortLabel(String label) {
+        return label.startsWith("Power-Up ") ? label.substring("Power-Up ".length()) : label;
     }
 
     private static void row(Graphics2D g, int left, int right, int y, String label, String value, Color color) {

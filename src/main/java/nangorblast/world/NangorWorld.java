@@ -1,6 +1,8 @@
 package nangorblast.world;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -16,7 +18,9 @@ import nangorblast.common.Direction;
 import nangorblast.common.Position;
 import nangorblast.core.GameCommand;
 import nangorblast.core.GameEventListener;
+import nangorblast.core.GameSetup;
 import nangorblast.core.GameWorld;
+import nangorblast.core.PlayerCommand;
 import nangorblast.core.TickLoop;
 import nangorblast.core.exception.GameInitException;
 import nangorblast.enemy.DamageSource;
@@ -45,37 +49,54 @@ import nangorblast.powerup.PowerUpDropper;
 import nangorblast.powerup.PowerUpFactory;
 import nangorblast.powerup.PowerUpType;
 
+/**
+ * Kelas integrasi: menggabungkan map, player, bomb, enemy, dan power-up
+ * menjadi satu {@link GameWorld}.
+ *
+ * Bonus yang diurus di sini:
+ * - B02 Bomb Kick: player yang berjalan ke tile bomb menendang bomb itu.
+ * - B03 Map Maker: map dimuat dari file pada {@link GameSetup#mapFile()}.
+ * - B04 Local Multiplayer: dua player (co-op) di map yang sama.
+ */
 public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
 
     public static final char NORMAL_BOMB = 'o';
     public static final char PUMPED_BOMB = 'O';
     public static final char REMOTE_BOMB = '@';
 
+    private static final char[] PLAYER_SYMBOLS = {MapSymbols.PLAYER, MapSymbols.PLAYER_TWO};
+
     private final MapTheme theme;
+    private final GameSetup setup;
     private final Random random = new Random();
     private final List<GameEventListener> listeners = new CopyOnWriteArrayList<>();
     private final List<PowerUp> powerUps = new CopyOnWriteArrayList<>();
     private final MapRenderer renderer = new MapRenderer();
 
     private GameMap map;
-    private Player player;
+    /** Tidak berubah setelah initialize(), jadi aman dibaca thread enemy-loop. */
+    private volatile List<Player> players = List.of();
     private BombManager bombs;
     private EnemyController enemies;
     private EnemyLoop enemyLoop;
     private PowerUpDropper dropper;
 
     public NangorWorld(MapTheme theme) {
+        this(theme, new GameSetup(1, theme.layoutPath()));
+    }
+
+    public NangorWorld(MapTheme theme, GameSetup setup) {
         this.theme = theme;
+        this.setup = setup;
     }
 
     @Override
     public synchronized void initialize() throws GameInitException {
         try {
-            map = MapLoader.load(theme);
+            map = MapLoader.load(setup.mapFile(), theme);
         } catch (MapException e) {
             throw new GameInitException("Map gagal dimuat: " + e.getMessage(), e);
         }
-        player = new Player(map.playerSpawn());
         bombs = new BombManager();
         enemies = new EnemyController(this);
         enemies.addListener(new EnemyScoreBridge(this::fireEnemyDefeated));
@@ -84,16 +105,35 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         } catch (EnemySpawnException e) {
             throw new GameInitException("Enemy gagal dibuat: " + e.getMessage(), e);
         }
+        players = createPlayers();
         enemyLoop = new EnemyLoop(enemies);
         dropper = new PowerUpDropper(random, powerUps::add);
         map.addBlockListener(dropper);
         preparePowerUps();
     }
 
+    /**
+     * Player 1 muncul di 'P'. Player 2 (B04) muncul di tile kosong terdekat
+     * dari 'P' yang bukan pintu keluar dan tidak ditempati enemy, sehingga
+     * map bawaan tetap bisa dipakai tanpa simbol spawn baru.
+     */
+    private List<Player> createPlayers() throws GameInitException {
+        Position first = map.playerSpawn();
+        List<Player> out = new ArrayList<>();
+        out.add(new Player(first));
+        if (setup.isMultiplayer()) {
+            Position second = SpawnFinder.nearestFree(first, map::isWalkable,
+                            p -> p.equals(first) || map.isExit(p) || enemies.isOccupied(p, null))
+                    .orElseThrow(() -> new GameInitException("Tidak ada tile kosong untuk spawn Player 2."));
+            out.add(new Player(second));
+        }
+        return List.copyOf(out);
+    }
+
     @Override
     public synchronized void reset() {
         map.reset();
-        player.reset();
+        players.forEach(Player::reset);
         bombs.clear();
         enemies.reset();
         preparePowerUps();
@@ -106,10 +146,27 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         dropper.prepare(map.blocks());
     }
 
+    // ------------------------------------------------------------------
+    // Aksi pemain
+    // ------------------------------------------------------------------
+
     @Override
-    public synchronized void handle(GameCommand command) {
+    public void handle(GameCommand command) {
+        handle(PlayerCommand.of(command));
+    }
+
+    @Override
+    public synchronized void handle(PlayerCommand pc) {
+        if (pc.player() >= players.size()) {
+            return;
+        }
+        Player player = players.get(pc.player());
+        if (!player.isAlive()) {
+            return; // B04: player yang nyawanya habis tidak bisa beraksi lagi
+        }
+        GameCommand command = pc.command();
         if (command.isMove()) {
-            movePlayer(command.direction().orElseThrow());
+            movePlayer(player, command.direction().orElseThrow());
             return;
         }
         switch (command) {
@@ -126,8 +183,16 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         }
     }
 
-    private void movePlayer(Direction d) {
+    private void movePlayer(Player player, Direction d) {
         Position target = player.getPosition().translate(d);
+        if (bombs.isBombAt(target) && !player.isMoveCoolingDown()) {
+            // B02 Bomb Kick: player tetap di tempat, bomb meluncur menjauh.
+            player.face(d);
+            if (bombs.kick(target, d, this::canBombEnter)) {
+                player.startMoveCooldown(map.speedMultiplierAt(target));
+            }
+            return;
+        }
         boolean moved = player.tryMove(d, this::canPlayerEnter, map.speedMultiplierAt(target));
         if (!moved) {
             return;
@@ -141,27 +206,62 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         }
     }
 
-    /** F01.2.1 poin 2: player tidak dapat melewati block, enemy, bomb aktif, Gate tertutup, atau batas map. */
+    /**
+     * F01.2.1 poin 2: player tidak dapat melewati block, enemy, bomb aktif,
+     * Gate tertutup, atau batas map. Dua player boleh berada di tile yang sama
+     * supaya tidak saling mengurung di lorong sempit.
+     */
     private boolean canPlayerEnter(Position p) {
         return map.isWalkable(p) && !bombs.isBombAt(p) && !enemies.isOccupied(p, null);
     }
 
+    /**
+     * B02: bomb yang meluncur berhenti sebelum block, Gate CLOSED, batas map,
+     * enemy, atau player. Bomb lain dicek oleh BombManager.
+     */
+    private boolean canBombEnter(Position p) {
+        return map.canPlaceBomb(p) && !enemies.isOccupied(p, null) && !isActivePlayerAt(p);
+    }
+
     @Override
     public synchronized void update(double dt) {
-        player.update(dt);
+        players.forEach(p -> p.update(dt));
+        bombs.moveKickedBombs(dt, this::canBombEnter);
         bombs.update(dt, this);
         map.update(dt, this::isTileOccupied);
     }
 
     private boolean isTileOccupied(Position p) {
-        return p.equals(player.getPosition()) || enemies.isOccupied(p, null) || bombs.isBombAt(p);
+        return isActivePlayerAt(p) || enemies.isOccupied(p, null) || bombs.isBombAt(p);
     }
 
-    private void hitPlayer(String source) {
-        synchronized (player) {
-            if (player.takeDamage(source) && player.isAlive()) {
-                player.respawnAt(respawnPosition());
+    private boolean isActivePlayerAt(Position p) {
+        for (Player player : players) {
+            if (player.isAlive() && player.getPosition().equals(p)) {
+                return true;
             }
+        }
+        return false;
+    }
+
+    private List<Player> activePlayers() {
+        return players.stream().filter(Player::isAlive).toList();
+    }
+
+    // ------------------------------------------------------------------
+    // Damage dan respawn
+    // ------------------------------------------------------------------
+
+    /** @return true jika nyawa player benar-benar berkurang */
+    private boolean hitPlayer(Player player, String source) {
+        synchronized (player) {
+            if (!player.takeDamage(source)) {
+                return false;
+            }
+            if (player.isAlive()) {
+                player.respawnAt(respawnPosition(player));
+            }
+            return true;
         }
     }
 
@@ -169,7 +269,7 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
      * F01.2.4 poin 3: titik spawn, atau tile kosong terdekat yang dapat
      * dilalui jika titik spawn sedang ditempati enemy atau bomb.
      */
-    private Position respawnPosition() {
+    private Position respawnPosition(Player player) {
         Position spawn = player.getSpawnPosition();
         return SpawnFinder.nearestFree(spawn, map::isWalkable,
                 p -> enemies.isOccupied(p, null) || bombs.isBombAt(p)).orElse(spawn);
@@ -197,15 +297,22 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         }
     }
 
+    /** F03 + B04: explosion melukai setiap player di dalam area, termasuk pemilik bomb. */
     @Override
-    public boolean damagePlayerIfInside(Collection<Position> area, String source) {
-        if (!area.contains(player.getPosition())) {
-            return false;
+    public boolean damagePlayers(Collection<Position> area, String source, Set<Player> alreadyHit) {
+        boolean any = false;
+        for (Player player : activePlayers()) {
+            if (!alreadyHit.contains(player) && area.contains(player.getPosition()) && hitPlayer(player, source)) {
+                alreadyHit.add(player);
+                any = true;
+            }
         }
-        int before = player.getLives();
-        hitPlayer(source);
-        return player.getLives() < before;
+        return any;
     }
+
+    // ------------------------------------------------------------------
+    // EnemyContext (F05)
+    // ------------------------------------------------------------------
 
     @Override
     public int width() {
@@ -227,14 +334,36 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         return map.isSolid(p);
     }
 
+    /** Player aktif pertama (Player 1, atau Player 2 jika Player 1 sudah kalah). */
     @Override
     public Position playerPosition() {
-        return player.getPosition();
+        List<Player> active = activePlayers();
+        return (active.isEmpty() ? players.get(0) : active.get(0)).getPosition();
+    }
+
+    @Override
+    public Position nearestPlayer(Position from) {
+        return activePlayers().stream()
+                .map(Player::getPosition)
+                .min(Comparator.comparingInt(p -> p.manhattan(from)))
+                .orElseGet(this::playerPosition);
     }
 
     @Override
     public void damagePlayer(String source) {
-        hitPlayer(source);
+        activePlayers().stream().findFirst().ifPresent(p -> hitPlayer(p, source));
+    }
+
+    @Override
+    public boolean damagePlayersAt(Collection<Position> tiles, String source) {
+        boolean any = false;
+        for (Player player : activePlayers()) {
+            if (tiles.contains(player.getPosition())) {
+                hitPlayer(player, source);
+                any = true;
+            }
+        }
+        return any;
     }
 
     @Override
@@ -247,6 +376,10 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         return random;
     }
 
+    // ------------------------------------------------------------------
+    // GameWorld: status untuk Core dan tampilan
+    // ------------------------------------------------------------------
+
     @Override
     public List<TickLoop> backgroundLoops() {
         return List.of(enemyLoop);
@@ -257,19 +390,41 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         listeners.add(listener);
     }
 
+    /** Total nyawa seluruh player; 0 berarti semua player kalah (LOSE). */
     @Override
     public int playerLives() {
-        return player.getLives();
+        return players.stream().mapToInt(Player::getLives).sum();
     }
 
     @Override
+    public int playerCount() {
+        return players.size();
+    }
+
+    @Override
+    public int playerLives(int index) {
+        return players.get(index).getLives();
+    }
+
+    /** True jika setidaknya satu player aktif berada di pintu keluar. */
+    @Override
     public boolean isPlayerAtExit() {
-        return map.isExit(player.getPosition());
+        return activePlayers().stream().anyMatch(p -> map.isExit(p.getPosition()));
     }
 
     @Override
     public boolean allEnemiesDefeated() {
         return enemies.allDefeated();
+    }
+
+    /**
+     * F09.4 untuk satu pemain: seluruh enemy kalah dan player di pintu keluar.
+     * B04 co-op: seluruh Boss kalah dan setidaknya satu player aktif di pintu keluar.
+     */
+    @Override
+    public boolean isWinConditionMet() {
+        boolean enemiesCleared = setup.isMultiplayer() ? enemies.activeBosses().isEmpty() : allEnemiesDefeated();
+        return enemiesCleared && isPlayerAtExit();
     }
 
     @Override
@@ -286,7 +441,13 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         for (Explosion e : bombs.getExplosions()) {
             batch.addTiles(SpriteLayer.EXPLOSION, e.getArea(), MapSymbols.EXPLOSION);
         }
-        batch.add(SpriteLayer.PLAYER, player.getPosition(), MapSymbols.PLAYER);
+        // Player 2 ditambahkan lebih dulu supaya Player 1 tampil di atas jika bertumpuk.
+        for (int i = players.size() - 1; i >= 0; i--) {
+            Player p = players.get(i);
+            if (p.isAlive()) {
+                batch.add(SpriteLayer.PLAYER, p.getPosition(), PLAYER_SYMBOLS[i]);
+            }
+        }
         return renderer.render(map, batch);
     }
 
@@ -300,6 +461,11 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
 
     @Override
     public String selectedBombLabel() {
-        return player.getSelectedBombType().label();
+        return selectedBombLabel(0);
+    }
+
+    @Override
+    public String selectedBombLabel(int index) {
+        return players.get(index).getSelectedBombType().label();
     }
 }

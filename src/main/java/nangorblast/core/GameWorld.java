@@ -35,6 +35,16 @@ public interface GameWorld {
     /** Jalankan aksi pemain (F09.3 Player Action). */
     void handle(GameCommand command);
 
+    /**
+     * Jalankan aksi milik pemain tertentu (B04 Local Multiplayer). Default:
+     * dunia satu pemain hanya menerima perintah Player 1.
+     */
+    default void handle(PlayerCommand command) {
+        if (command.player() == 0) {
+            handle(command.command());
+        }
+    }
+
     /** Perbarui bomb, explosion, dan mekanisme map (F09.3 Bomb & Map Loop). */
     void update(double dt);
 
@@ -47,7 +57,31 @@ public interface GameWorld {
     /** Daftarkan pendengar kejadian, misalnya ScoreManager untuk skor musuh. */
     void addEventListener(GameEventListener listener);
 
+    /** Total nyawa seluruh pemain. LOSE jika nilainya 0 (F09.4, B04). */
     int playerLives();
+
+    /** Jumlah pemain di dunia ini (B04). */
+    default int playerCount() {
+        return 1;
+    }
+
+    /** Nyawa pemain ke-{@code index}, untuk HUD. */
+    default int playerLives(int index) {
+        return playerLives();
+    }
+
+    /** Jenis bomb terpilih pemain ke-{@code index}, untuk HUD. */
+    default String selectedBombLabel(int index) {
+        return selectedBombLabel();
+    }
+
+    /**
+     * Syarat WIN (F09.4). Default: seluruh enemy kalah dan player di pintu
+     * keluar. Mode Local Multiplayer (B04) bisa memakai aturan sendiri.
+     */
+    default boolean isWinConditionMet() {
+        return allEnemiesDefeated() && isPlayerAtExit();
+    }
 
     boolean isPlayerAtExit();
 

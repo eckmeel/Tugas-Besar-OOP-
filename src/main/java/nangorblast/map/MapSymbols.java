@@ -10,6 +10,8 @@ package nangorblast.map;
 public final class MapSymbols {
 
     public static final char PLAYER = 'P';
+    /** Player 2 pada Local Multiplayer (bonus B04). Tidak boleh ada di file layout. */
+    public static final char PLAYER_TWO = '2';
     public static final char NORMAL_ENEMY = 'E';
     public static final char BOSS = 'B';
     public static final char GATE_OPEN = 'g';

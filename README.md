@@ -34,9 +34,9 @@ Pemain mengendalikan **Deeper** untuk menyelidiki lorong bawah tanah di Nangor F
 | F08 | Score | `nangorblast.score` | 🟨 Core selesai, menunggu integrasi |
 | F09 | Game Flow | `nangorblast.flow` | 🟨 Core selesai, menunggu integrasi |
 | B01 | GUI | `nangorblast.flow.gui` | ✅ Selesai (`--gui`) |
-| B02 | Bomb Kick | | ⬜ Belum |
-| B03 | Map Maker | | ⬜ Belum |
-| B04 | Local Multiplayer | | ⬜ Belum |
+| B02 | Bomb Kick | `nangorblast.bomb`, `nangorblast.world` | ✅ Selesai |
+| B03 | Map Maker | `nangorblast.map.editor`, `nangorblast.flow` | ✅ Selesai (menu 3) |
+| B04 | Local Multiplayer | `nangorblast.world`, `nangorblast.flow` | ✅ Selesai (menu 2) |
 | B05 | Design Pattern | | ⬜ Belum |
 
 Keterangan: ⬜ belum, 🟨 sedang dikerjakan, ✅ selesai
@@ -112,11 +112,58 @@ berubah. Menu, pause, dan layar akhir juga bisa dipilih dengan klik mouse.
 
 Log permainan (termasuk nama thread) ditulis ke `logs/nangorblast.log`.
 
+### Bomb Kick (bonus B02)
+
+Berjalan ke arah bomb akan menendang bomb tersebut. Player tetap di tempat, bomb meluncur 8 tile per detik
+sampai tile berikutnya terhalang block, Gate CLOSED, batas map, bomb lain, enemy, atau player. Bomb yang
+meluncur tetap mengikuti fuse dan aturan Explosion biasa, termasuk rantai ledakan. Jika tile di belakang bomb
+sudah terhalang, bomb tidak bisa ditendang dan tetap menghalangi player.
+
+### Map Maker (bonus B03)
+
+Pilih **3. Map Maker** di menu utama. Editor dibuka dengan map bawaan Blue Resort.
+
+| Tombol | Aksi |
+|---|---|
+| W A S D / panah | Geser kursor |
+| Q / E | Ganti isi (lantai, block, Water, Switch, Gate, X, P, E, B, Power-Up) |
+| Spasi / Enter | Pasang isi di kursor (P, B, dan X otomatis dipindah karena hanya boleh satu) |
+| X | Hapus jadi lantai |
+| V | Validasi (aturan F00.3 yang sama dengan map bawaan, termasuk cek map bisa diselesaikan) |
+| K | Simpan ke `config/maps/custom.txt` |
+| L / N / R | Muat map buatan / map kosong / map bawaan |
+| Esc / P | Kembali ke menu (isi editor tetap tersimpan selama program berjalan) |
+
+Setelah `config/maps/custom.txt` ada, Start Game dan Local Multiplayer menanyakan map mana yang dimainkan.
+Map yang belum valid boleh disimpan sebagai draft, tetapi permainan tidak akan dimulai dan daftar kesalahannya
+ditampilkan.
+
+### Local Multiplayer (bonus B04)
+
+Pilih **2. Local Multiplayer** di menu utama. Dua pemain bermain co-op di map yang sama. Player 2 (simbol `2`)
+muncul di tile kosong terdekat dari spawn `P`, jadi map biasa tetap bisa dipakai.
+
+| Aksi | Player 1 (`P`) | Player 2 (`2`) |
+|---|---|---|
+| Gerak / tendang bomb | W A S D | Panah atau I J K L |
+| Pasang bomb | B / Spasi | O / Enter |
+| Pilih Normal / Pumped / Remote | N / E / R | 7 / 8 / 9 |
+| Detonate Remote Bomb | Q | U |
+
+- Nyawa, bomb, dan Power-Up dihitung per pemain. Skor dan timer dipakai bersama.
+- Explosion melukai kedua pemain, termasuk pemilik bomb. Enemy mengejar pemain terdekat.
+- Pemain yang nyawanya habis hilang dari map, pemain lain tetap lanjut.
+- **WIN**: seluruh Boss kalah dan minimal satu pemain aktif mencapai pintu keluar.
+- **LOSE**: timer habis atau nyawa kedua pemain habis.
+
+Tampilan terminal hanya menerima satu tombol yang ditahan dalam satu waktu (batas terminal). Untuk bermain
+berdua sambil menahan tombol bersamaan, pakai `make gui`.
+
 ## Kontrol
 
 | Tombol | Aksi |
 |---|---|
-| W / A / S / D atau panah | Bergerak atas / kiri / bawah / kanan |
+| W / A / S / D atau panah | Bergerak atas / kiri / bawah / kanan (jalan ke bomb = tendang bomb) |
 | B atau spasi | Pasang bomb |
 | N | Pilih Normal Bomb |
 | E | Pilih Pumped Bomb |
@@ -132,7 +179,7 @@ Log permainan (termasuk nama thread) ditulis ke `logs/nangorblast.log`.
 | `D` | Destructible Block | `S` | Switch |
 | `R` | Reinforced Block | `G` / `g` | Gate CLOSED / OPEN |
 | `.` | Walkable | `H` | Lava Tile |
-| `P` | Player | `I` | Ice Tile |
+| `P` | Player (`2` = Player 2 pada B04) | `I` | Ice Tile |
 | `E` | Normal Enemy | `L` | Laser Trap |
 | `B` | Boss | `*` | Explosion |
 | `X` | Exit | `!` | Warning |

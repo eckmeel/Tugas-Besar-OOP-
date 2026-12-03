@@ -8,6 +8,7 @@ import nangorblast.block.BlastPower;
 import nangorblast.common.Position;
 import nangorblast.enemy.DamageSource;
 import nangorblast.enemy.Enemy;
+import nangorblast.player.Player;
 
 /**
  * Hal-hal di luar modul Bomb/Explosion yang dibutuhkan saat ledakan terjadi:
@@ -20,7 +21,10 @@ public interface ExplosionContext {
     void damageEnemies(Collection<Position> area, DamageSource source, Set<Enemy> alreadyHit);
 
     /**
-     * @return true jika player benar-benar kehilangan nyawa
+     * Beri damage ke setiap player di dalam {@code area} yang belum ada di
+     * {@code alreadyHit}, lalu catat player tersebut ke {@code alreadyHit}.
+     *
+     * @return true jika ada player yang benar-benar kehilangan nyawa
      */
-    boolean damagePlayerIfInside(Collection<Position> area, String source);
+    boolean damagePlayers(Collection<Position> area, String source, Set<Player> alreadyHit);
 }
