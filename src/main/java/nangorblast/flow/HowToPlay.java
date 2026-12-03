@@ -10,7 +10,12 @@ public final class HowToPlay {
     public static final List<String> LINES = List.of(
             "Tujuan:",
             "  Kalahkan seluruh Normal Enemy dan Boss, lalu capai pintu keluar (X)",
-            "  sebelum waktu 300 detik habis. Nyawa awal 3.",
+            "  sebelum waktu habis.",
+            "",
+            "Level (dipilih setelah Start Game):",
+            "  Easy    5 nyawa, 7 menit, musuh lebih lambat, map lebih terbuka",
+            "  Medium  3 nyawa, 5 menit, sesuai spesifikasi (map asli Blue Resort)",
+            "  Hard    2 nyawa, 4 menit, musuh lebih cepat, map penuh peti",
             "",
             "Kontrol:",
             "  W A S D / panah   bergerak",

@@ -3,10 +3,12 @@ package nangorblast.flow;
 import java.util.List;
 import java.util.logging.Logger;
 
+import nangorblast.core.Difficulty;
 import nangorblast.core.GameManager;
 import nangorblast.core.GameState;
 import nangorblast.core.exception.GameInitException;
 import nangorblast.core.exception.InvalidInputException;
+import nangorblast.flow.menu.DifficultyChoice;
 import nangorblast.flow.menu.MainMenuChoice;
 import nangorblast.flow.menu.Menu;
 import nangorblast.flow.menu.PauseChoice;
@@ -29,6 +31,7 @@ public class GameApp {
     private final KeyBindings bindings = new KeyBindings();
     private final Menu<MainMenuChoice> mainMenu = MainMenuChoice.createMenu();
     private final Menu<PauseChoice> pauseMenu = PauseChoice.createMenu();
+    private final Menu<DifficultyChoice> difficultyMenu = DifficultyChoice.createMenu();
 
     public GameApp(GameManager game, GameScreen screen) {
         this.game = game;
@@ -65,7 +68,11 @@ public class GameApp {
             try {
                 switch (mainMenu.choose(key)) {
                     case START_GAME -> {
-                        if (!playSession()) {
+                        DifficultyChoice choice = chooseDifficulty();
+                        if (choice == null) {
+                            return;
+                        }
+                        if (choice != DifficultyChoice.BACK && !playSession(choice.difficulty().orElseThrow())) {
                             return;
                         }
                     }
@@ -90,9 +97,25 @@ public class GameApp {
      *
      * @return false jika jendela ditutup sehingga program harus berhenti
      */
-    private boolean playSession() {
+    private DifficultyChoice chooseDifficulty() {
+        String message = null;
+        while (true) {
+            screen.drawMenu(difficultyMenu, message);
+            Key key = screen.readKey();
+            if (key.isClosed()) {
+                return null;
+            }
+            try {
+                return difficultyMenu.choose(key);
+            } catch (InvalidInputException e) {
+                message = e.getMessage();
+            }
+        }
+    }
+
+    private boolean playSession(Difficulty difficulty) {
         try {
-            game.startGame(new GameLoop(game, screen));
+            game.startGame(new GameLoop(game, screen), difficulty);
         } catch (GameInitException e) {
             LOG.warning("Gagal memulai permainan: " + e.getMessage());
             screen.drawText("PERMAINAN TIDAK DAPAT DIMULAI",

@@ -29,6 +29,8 @@ public interface GameWorld {
      */
     void initialize() throws GameInitException;
 
+    default void setDifficulty(Difficulty difficulty) { }
+
     /** Kembalikan seluruh entitas dan mekanisme map ke kondisi awal (F00.4). */
     void reset();
 

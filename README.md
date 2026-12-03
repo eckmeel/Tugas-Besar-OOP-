@@ -197,3 +197,14 @@ SOLID principles (minimal 3):
 | Milestone 1: link repo, pembagian tugas (PDF), class diagram (PDF) | 17 November 2026, 20.10 WIB |
 | Asistensi 2 | 3 Desember 2026, 20.10 WIB |
 | Milestone 2: release berisi source code, buklet, log activity (repo publik) | 4 Desember 2026, 20.10 WIB |
+
+## Kredit
+
+Music: 'Three Sheets To The Wind' by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au
+
+Music: “Island Town Afternoon” by ziniyeons (niftyshelf.com/music/island-town-afternoon)
+
+Pada tampilan GUI, "Island Town Afternoon" diputar di lobby dan saat pause (volume sekitar 45%), sedangkan "Three Sheets To The Wind" diputar saat permainan. Kedua lagu dikonversi ke WAV mono di `config/music/` agar dapat diputar Java Sound. Efek suara menang dan kalah:
+
+- "Success Fanfare Trumpets" oleh freesound_community (`config/music/success-fanfare-trumpets.wav`)
+- "Sad Trombone Fail Wah" oleh emand_edroff, dipotong menjadi 9 detik (`config/music/sad-trombone.wav`)

@@ -44,13 +44,13 @@ final class SceneRenderer {
     private static final Color DANGER = new Color(0xFF5252);
 
     private static final String[][] LEGEND = {
-        {"P", "Deeper (kamu)"}, {"E", "Normal Enemy"}, {"B", "Boss"}, {"X", "Pintu keluar"},
-        {"D", "Block bisa hancur"}, {"#", "Dinding"}, {"W", "Air (lambat)"}, {"S", "Switch"},
-        {"G", "Gate tertutup"}, {"o", "Bomb"}, {"!", "Serangan boss"}, {"r", "Remote Detonator"},
+        {"P", "Bajak laut (kamu)"}, {"E", "Perompak"}, {"B", "Leviathan (boss)"}, {"X", "Kapal (keluar)"},
+        {"D", "Peti harta (hancur)"}, {"#", "Batu karang"}, {"W", "Air (lambat)"}, {"S", "Switch (tuas)"},
+        {"G", "Gate kayu"}, {"o", "Bomb"}, {"!", "Serangan boss"}, {"r", "Remote Detonator"},
     };
     private static final String[][] CONTROLS = {
         {"WASD / panah", "Gerak"}, {"B / Spasi", "Pasang bomb"}, {"N / E / R", "Normal/Pumped/Remote"},
-        {"Q", "Ledakkan Remote"}, {"P / Esc", "Pause"},
+        {"Q", "Ledakkan Remote"}, {"P / Esc", "Pause"}, {"M", "Musik on/off"},
     };
 
     /** Area yang bisa diklik mouse, dalam koordinat dasar. */
@@ -121,6 +121,7 @@ final class SceneRenderer {
 
     private static void menu(Graphics2D g, Scene.MenuScene m, double pulse, List<Hit> hits) {
         backdrop(g, pulse);
+        pirateScene(g, pulse);
         title(g, 128);
         g.setColor(MUTED);
         centered(g, "Bantu Deeper menetralkan makhluk anomali di Nangor Falls!", BASE_W / 2, 168,
@@ -129,15 +130,16 @@ final class SceneRenderer {
         int pw = 380;
         int px = (BASE_W - pw) / 2;
         int py = 200;
-        int ph = 70 + m.options().size() * 58 + (m.message() == null ? 0 : 34);
+        int step = m.options().size() > 3 ? 50 : 58;
+        int ph = 70 + m.options().size() * step + (m.message() == null ? 0 : 34);
         panel(g, px, py, pw, ph);
         g.setColor(GOLD);
         centered(g, m.title(), BASE_W / 2, py + 40, font(Font.SANS_SERIF, Font.BOLD, 20));
         int y = py + 62;
         for (Scene.Option o : m.options()) {
-            button(g, px + 30, y, pw - 60, 46, o, false);
-            addHit(hits, px + 30, y, pw - 60, 46, Key.of(o.key()));
-            y += 58;
+            button(g, px + 30, y, pw - 60, step - 12, o, false);
+            addHit(hits, px + 30, y, pw - 60, step - 12, Key.of(o.key()));
+            y += step;
         }
         if (m.message() != null) {
             g.setColor(DANGER);
@@ -146,6 +148,33 @@ final class SceneRenderer {
         g.setColor(MUTED);
         centered(g, "Tekan angka pilihan atau klik tombolnya.", BASE_W / 2, BASE_H - 62,
                 font(Font.SANS_SERIF, Font.PLAIN, 13));
+        centered(g, "Musik: \"Island Town Afternoon\" oleh ziniyeons (niftyshelf.com/music/island-town-afternoon)  |  "
+                + "'Three Sheets To The Wind' oleh Scott Buckley (CC-BY 4.0) - www.scottbuckley.com.au",
+                BASE_W / 2, BASE_H - 46, font(Font.SANS_SERIF, Font.PLAIN, 10));
+    }
+
+    private static void pirateScene(Graphics2D g, double pulse) {
+        int bob = (int) Math.round(pulse * 8);
+        g.setColor(new Color(0x0277BD));
+        g.fillRoundRect(690, 410 - bob / 2, 230, 26, 20, 20);
+        figure(g, 'V', 700, 210 - bob / 2, 210, pulse);
+        g.setColor(new Color(0, 0, 0, 70));
+        g.fillOval(70, 422, 190, 22);
+        figure(g, 'P', 60, 220 - bob, 200, pulse);
+        figure(g, 'D', 40, 350, 90, pulse);
+        figure(g, 'o', 215, 372, 64, pulse);
+    }
+
+    private static void figure(Graphics2D g, char c, int bx, int by, int bs, double pulse) {
+        AffineTransform t = g.getTransform();
+        int x0 = (int) Math.round(t.getTranslateX() + bx * t.getScaleX());
+        int y0 = (int) Math.round(t.getTranslateY() + by * t.getScaleY());
+        int x1 = (int) Math.round(t.getTranslateX() + (bx + bs) * t.getScaleX());
+        int y1 = (int) Math.round(t.getTranslateY() + (by + bs) * t.getScaleY());
+        int px = Math.max(1, Math.max(x1 - x0, y1 - y0));
+        g.setTransform(new AffineTransform());
+        g.drawImage(TilePainter.figure(c, px, pulse), x0, y0, x1 - x0, y1 - y0, null);
+        g.setTransform(t);
     }
 
     private static void text(Graphics2D g, Scene.TextScene t) {
@@ -153,13 +182,15 @@ final class SceneRenderer {
         g.setColor(GOLD);
         g.setFont(font(Font.SANS_SERIF, Font.BOLD, 26));
         g.drawString(t.title(), 92, 78);
-        g.setFont(font(Font.MONOSPACED, Font.PLAIN, 15));
+        boolean compact = t.lines().size() > 18;
+        g.setFont(font(Font.MONOSPACED, Font.PLAIN, compact ? 14 : 15));
+        int step = compact ? 18 : 21;
         int y = 116;
         for (String line : t.lines()) {
             boolean heading = !line.isEmpty() && !line.startsWith(" ");
             g.setColor(heading ? ACCENT : TEXT);
             g.drawString(line, 92, y);
-            y += 21;
+            y += step;
         }
     }
 

@@ -9,7 +9,7 @@ package nangorblast.core;
  */
 public class GameTimer implements Updatable {
 
-    private final int initialSeconds;
+    private volatile int initialSeconds;
     private volatile double remaining;
 
     public GameTimer(int initialSeconds) {
@@ -29,6 +29,11 @@ public class GameTimer implements Updatable {
 
     public boolean isTimeUp() {
         return remaining <= 0;
+    }
+
+    public void setInitialSeconds(int seconds) {
+        initialSeconds = seconds;
+        remaining = seconds;
     }
 
     public void reset() {

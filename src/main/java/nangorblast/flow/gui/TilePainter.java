@@ -23,8 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class TilePainter {
 
-    static final Color FLOOR = new Color(0xE9DFC4);
-    static final Color FLOOR_DARK = new Color(0xDDD1B2);
+    static final Color FLOOR = new Color(0xF0DDAE);
+    static final Color FLOOR_DARK = new Color(0xE6CF99);
 
     /** Jumlah variasi animasi untuk tile yang bergerak (air, bomb, warning, ...). */
     static final int FRAMES = 8;
@@ -74,10 +74,33 @@ final class TilePainter {
      * @param pulse nilai 0..1 yang berubah terhadap waktu, untuk efek berkedip
      * @param alt   true untuk warna lantai yang lebih gelap
      */
+    static BufferedImage figure(char c, int px, double pulse) {
+        int frame = ANIMATED.indexOf(c) >= 0 ? (int) Math.round(Math.max(0, Math.min(1, pulse)) * (FRAMES - 1)) : 0;
+        long key = -((((long) c * 8192 + px) * 16 + frame) + 1);
+        BufferedImage img = CACHE.get(key);
+        if (img == null) {
+            if (CACHE.size() > MAX_CACHE) {
+                CACHE.clear();
+            }
+            img = new BufferedImage(px, px, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            shape(g, c, 0, 0, px, frame / (double) (FRAMES - 1));
+            g.dispose();
+            CACHE.put(key, img);
+        }
+        return img;
+    }
+
     static void paint(Graphics2D g, char c, int x, int y, int s, double pulse, boolean alt) {
         if (FULL_TILE.indexOf(c) < 0) {
             floor(g, x, y, s, alt);
         }
+        shape(g, c, x, y, s, pulse);
+    }
+
+    private static void shape(Graphics2D g, char c, int x, int y, int s, double pulse) {
         switch (c) {
             case '#' -> wall(g, x, y, s);
             case 'D' -> crate(g, x, y, s);
@@ -89,7 +112,8 @@ final class TilePainter {
             case 'G' -> gate(g, x, y, s, true);
             case 'g' -> gate(g, x, y, s, false);
             case 'L' -> laser(g, x, y, s, pulse);
-            case 'X' -> exit(g, x, y, s);
+            case 'X' -> exit(g, x, y, s, true);
+            case 'V' -> exit(g, x, y, s, false);
             case 'P' -> player(g, x, y, s);
             case 'E' -> enemy(g, x, y, s);
             case 'B' -> boss(g, x, y, s, pulse);
@@ -114,34 +138,58 @@ final class TilePainter {
     static void floor(Graphics2D g, int x, int y, int s, boolean alt) {
         g.setColor(alt ? FLOOR_DARK : FLOOR);
         g.fillRect(x, y, s, s);
+        g.setColor(new Color(0xC9A96B));
+        int d = Math.max(1, s / 30);
+        g.fillOval(x + s / 5, y + s / 4, d, d);
+        g.fillOval(x + s * 3 / 4, y + s / 6, d, d);
+        g.fillOval(x + s / 2, y + s * 2 / 3, d, d);
+        g.fillOval(x + s / 8, y + s * 4 / 5, d, d);
+        g.fillOval(x + s * 5 / 6, y + s * 3 / 4, d, d);
     }
 
     private static void wall(Graphics2D g, int x, int y, int s) {
-        g.setPaint(new GradientPaint(x, y, new Color(0x6B6F7A), x, y + s, new Color(0x3E424B)));
+        g.setPaint(new GradientPaint(x, y, new Color(0x6D6A63), x, y + s, new Color(0x3F3B36)));
         g.fillRect(x, y, s, s);
-        g.setColor(new Color(0x8A8F9C));
-        g.drawLine(x, y, x + s - 1, y);
-        g.drawLine(x, y, x, y + s - 1);
-        g.setColor(new Color(0x2A2D33));
-        g.drawLine(x, y + s - 1, x + s - 1, y + s - 1);
-        g.drawLine(x + s - 1, y, x + s - 1, y + s - 1);
-        g.setColor(new Color(0x55,0x59,0x63));
-        g.drawLine(x + 2, y + s / 2, x + s - 3, y + s / 2);
-        g.drawLine(x + s / 2, y + 2, x + s / 2, y + s / 2);
-        g.drawLine(x + s / 4, y + s / 2, x + s / 4, y + s - 3);
-        g.drawLine(x + 3 * s / 4, y + s / 2, x + 3 * s / 4, y + s - 3);
+        g.setColor(new Color(0x8C877C));
+        g.fillOval(x + s / 10, y + s / 10, s / 2, s * 2 / 5);
+        g.fillOval(x + s / 2, y + s / 2, s * 2 / 5, s / 3);
+        g.setColor(new Color(0x57534C));
+        g.fillOval(x + s / 2, y + s / 8, s * 2 / 5, s / 3);
+        g.fillOval(x + s / 12, y + s / 2, s * 2 / 5, s * 2 / 5);
+        g.setColor(new Color(0x2E2A26));
+        g.drawLine(x + s / 3, y + s / 3, x + s / 2, y + s / 2);
+        g.drawLine(x + s / 2, y + s / 2, x + s / 3, y + s * 3 / 4);
+        g.setColor(new Color(0x6A8F3A));
+        g.fillOval(x + s / 6, y + s / 14, s / 5, s / 12 + 1);
+        g.fillOval(x + s * 3 / 5, y + s / 2 - s / 14, s / 6, s / 12 + 1);
     }
 
     private static void crate(Graphics2D g, int x, int y, int s) {
-        int m = s / 12;
-        g.setColor(new Color(0xB07A3E));
-        g.fillRoundRect(x + m, y + m, s - 2 * m, s - 2 * m, 6, 6);
-        g.setColor(new Color(0x7A4E22));
-        g.setStroke(new BasicStroke(Math.max(2f, s / 16f)));
-        g.drawRoundRect(x + m, y + m, s - 2 * m, s - 2 * m, 6, 6);
-        g.drawLine(x + m + 2, y + m + 2, x + s - m - 2, y + s - m - 2);
-        g.drawLine(x + s - m - 2, y + m + 2, x + m + 2, y + s - m - 2);
-        g.setStroke(new BasicStroke(1f));
+        int left = x + s / 10;
+        int w = s - s / 5;
+        int lidTop = y + s / 5;
+        int mid = y + s / 2;
+        int bottom = y + s - s / 8;
+        g.setColor(new Color(0, 0, 0, 50));
+        g.fillOval(left, bottom - 3, w, 7);
+        g.setColor(new Color(0x8D5524));
+        g.fillRoundRect(left, lidTop, w, (mid - lidTop) + s / 12, s / 3, s / 3);
+        g.setColor(new Color(0x7B4A1E));
+        g.fillRect(left, mid, w, bottom - mid);
+        g.setColor(new Color(0xFFD54F));
+        g.fillOval(x + s / 3, y + s / 2 - s / 14, s / 10, s / 12);
+        g.fillOval(x + s / 2, y + s / 2 - s / 10, s / 10, s / 12);
+        g.setColor(new Color(0x4E2C0E));
+        g.drawLine(left, mid, left + w, mid);
+        g.setColor(new Color(0xC9A227));
+        int band = Math.max(2, s / 14);
+        g.fillRect(left + w / 6, lidTop + 2, band, bottom - lidTop - 2);
+        g.fillRect(left + w - w / 6 - band, lidTop + 2, band, bottom - lidTop - 2);
+        g.fillRect(left, bottom - band, w, band);
+        g.setColor(new Color(0xFFE082));
+        g.fillRoundRect(x + s / 2 - s / 12, mid - s / 16, s / 6, s / 6, 3, 3);
+        g.setColor(new Color(0x3E2723));
+        g.fillOval(x + s / 2 - s / 40 - 1, mid, s / 20 + 2, s / 20 + 2);
     }
 
     private static void reinforced(Graphics2D g, int x, int y, int s) {
@@ -187,28 +235,47 @@ final class TilePainter {
     }
 
     private static void switchButton(Graphics2D g, int x, int y, int s) {
-        int r = s / 2;
         g.setColor(new Color(0x5D4037));
-        g.fillOval(x + (s - r) / 2 - 2, y + (s - r) / 2 + 2, r + 4, r + 4);
-        g.setColor(new Color(0xFFCA28));
-        g.fillOval(x + (s - r) / 2, y + (s - r) / 2, r, r);
-        g.setColor(new Color(0xFFF59D));
-        g.fillOval(x + (s - r) / 2 + r / 5, y + (s - r) / 2 + r / 5, r / 3, r / 3);
+        g.fillRoundRect(x + s / 4, y + s * 3 / 5, s / 2, s / 5, s / 10, s / 10);
+        g.setColor(new Color(0x3E2723));
+        g.drawRoundRect(x + s / 4, y + s * 3 / 5, s / 2, s / 5, s / 10, s / 10);
+        g.setColor(new Color(0x8D6E63));
+        g.setStroke(new BasicStroke(Math.max(2f, s / 14f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawLine(x + s / 2, y + s * 7 / 10, x + s * 2 / 3, y + s / 4);
+        g.setStroke(new BasicStroke(1f));
+        int k = Math.max(5, s / 5);
+        g.setColor(new Color(0xD32F2F));
+        g.fillOval(x + s * 2 / 3 - k / 2, y + s / 4 - k / 2, k, k);
+        g.setColor(new Color(0xFF8A80));
+        g.fillOval(x + s * 2 / 3 - k / 4, y + s / 4 - k / 4, k / 3 + 1, k / 3 + 1);
     }
 
     private static void gate(Graphics2D g, int x, int y, int s, boolean closed) {
         if (closed) {
-            g.setColor(new Color(0x37474F));
-            g.fillRect(x + 2, y + s / 8, s - 4, s / 10);
-            g.fillRect(x + 2, y + s - s / 8 - s / 10, s - 4, s / 10);
-            g.setColor(new Color(0x546E7A));
+            int plank = (s - 4) / 4;
             for (int i = 0; i < 4; i++) {
-                g.fillRect(x + s / 8 + i * s / 4 - 2, y + s / 10, s / 10, s - s / 5);
+                int px = x + 2 + i * plank;
+                g.setColor(i % 2 == 0 ? new Color(0x8D6E63) : new Color(0x795548));
+                g.fillRect(px, y + s / 10, plank - 1, s - s / 5);
+                g.fillPolygon(new int[] {px, px + plank / 2, px + plank - 1},
+                        new int[] {y + s / 10, y + 2, y + s / 10}, 3);
+            }
+            g.setColor(new Color(0x37474F));
+            g.fillRect(x + 2, y + s / 4, s - 4, Math.max(2, s / 12));
+            g.fillRect(x + 2, y + s * 2 / 3, s - 4, Math.max(2, s / 12));
+            g.setColor(new Color(0xB0BEC5));
+            for (int i = 0; i < 4; i++) {
+                int rx = x + 2 + i * plank + plank / 2 - 1;
+                g.fillOval(rx, y + s / 4, 3, 3);
+                g.fillOval(rx, y + s * 2 / 3, 3, 3);
             }
         } else {
-            g.setColor(new Color(0x90A4AE));
+            g.setColor(new Color(0x6D4C41));
+            g.fillRect(x + 2, y + s / 10, Math.max(3, s / 10), s - s / 5);
+            g.fillRect(x + s - 2 - Math.max(3, s / 10), y + s / 10, Math.max(3, s / 10), s - s / 5);
+            g.setColor(new Color(0x8D6E63, true));
             g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] {4f, 4f}, 0f));
-            g.drawRect(x + 3, y + 3, s - 7, s - 7);
+            g.drawLine(x + 4, y + s / 10, x + s - 4, y + s / 10);
             g.setStroke(new BasicStroke(1f));
         }
     }
@@ -218,73 +285,156 @@ final class TilePainter {
         g.fillRect(x, y + s / 2 - 3, s, 6);
     }
 
-    private static void exit(Graphics2D g, int x, int y, int s) {
-        int m = s / 8;
-        g.setColor(new Color(0x1B5E20));
-        g.fillRoundRect(x + m, y + m, s - 2 * m, s - m, s / 2, s / 2);
-        g.setColor(new Color(0x0D2E10));
-        g.fillRoundRect(x + 2 * m, y + 2 * m, s - 4 * m, s - 2 * m, s / 3, s / 3);
-        g.setColor(new Color(0xA5D6A7));
-        drawCentered(g, "EXIT", x, y + s / 2 - s / 8, s, new Font(Font.SANS_SERIF, Font.BOLD, Math.max(9, s / 5)));
+    private static void exit(Graphics2D g, int x, int y, int s, boolean label) {
+        g.setColor(new Color(0x4FA8E0));
+        g.fillRect(x, y + (int) (s * 0.8), s, s - (int) (s * 0.8));
+        g.setColor(new Color(0xB3E5FC));
+        g.drawArc(x + s / 10, y + (int) (s * 0.82), s / 4, s / 10, 0, 180);
+        g.drawArc(x + s / 2, y + (int) (s * 0.86), s / 4, s / 10, 0, 180);
+        int mastW = Math.max(2, s / 15);
+        int mastX = x + s / 2 - mastW / 2;
+        g.setColor(new Color(0x4E342E));
+        g.fillRect(mastX, y + s / 30, mastW, (int) (s * 0.6));
+        g.setColor(new Color(0xFFF8E1));
+        g.fillRoundRect(x + s / 5, y + (int) (s * 0.22), s - 2 * s / 5, (int) (s * 0.32), s / 8, s / 8);
+        g.setColor(new Color(0xBCAAA4));
+        g.drawRoundRect(x + s / 5, y + (int) (s * 0.22), s - 2 * s / 5, (int) (s * 0.32), s / 8, s / 8);
+        g.drawLine(x + s / 2, y + (int) (s * 0.22), x + s / 2, y + (int) (s * 0.54));
+        int fx = mastX + mastW;
+        int fy = y + s / 30;
+        int fw = (int) (s * 0.3);
+        int fh = (int) (s * 0.18);
+        g.setColor(new Color(0x111111));
+        g.fillRect(fx, fy, fw, fh);
+        g.setColor(Color.WHITE);
+        int cx = fx + fw / 2;
+        int cy = fy + fh / 2;
+        int sr = Math.max(3, fh / 2);
+        g.fillOval(cx - sr / 2, cy - sr / 2 - fh / 10, sr, sr * 4 / 5 + 1);
+        g.setStroke(new BasicStroke(Math.max(1f, s / 60f)));
+        g.drawLine(cx - fw / 3, cy - fh / 3, cx + fw / 3, cy + fh / 3);
+        g.drawLine(cx - fw / 3, cy + fh / 3, cx + fw / 3, cy - fh / 3);
+        g.setStroke(new BasicStroke(1f));
+        g.fillOval(cx - sr / 2, cy - sr / 2 - fh / 10, sr, sr * 4 / 5 + 1);
+        g.setColor(new Color(0x111111));
+        int e = Math.max(1, sr / 4);
+        g.fillOval(cx - sr / 4 - e / 2, cy - fh / 6, e, e);
+        g.fillOval(cx + sr / 4 - e / 2, cy - fh / 6, e, e);
+        Polygon hull = new Polygon();
+        hull.addPoint(x + s / 14, y + (int) (s * 0.58));
+        hull.addPoint(x + s - s / 14, y + (int) (s * 0.58));
+        hull.addPoint(x + s - s / 5, y + (int) (s * 0.88));
+        hull.addPoint(x + s / 5, y + (int) (s * 0.88));
+        g.setColor(new Color(0x6D4C41));
+        g.fillPolygon(hull);
+        g.setColor(new Color(0x3E2723));
+        g.drawPolygon(hull);
+        if (label) {
+            g.setColor(new Color(0xFFCA28));
+            drawCentered(g, "EXIT", x, y + (int) (s * 0.73) - s / 2, s, new Font(Font.SANS_SERIF, Font.BOLD, Math.max(8, s / 5)));
+        }
     }
-
-    // ------------------------------------------------------------------
-    // Entitas
-    // ------------------------------------------------------------------
-
     private static void player(Graphics2D g, int x, int y, int s) {
-        int m = s / 8;
         g.setColor(new Color(0, 0, 0, 50));
-        g.fillOval(x + m + 2, y + s - m - 6, s - 2 * m - 4, 8);
-        g.setColor(new Color(0x1565C0));
-        g.fillRoundRect(x + m + s / 8, y + s / 2, s - 2 * m - s / 4, s / 2 - m, 10, 10);
+        g.fillOval(x + s / 6, y + s - s / 8 - 4, s - s / 3, 7);
+        int bx = x + s / 4;
+        int bw = s / 2;
+        int by = y + (int) (s * 0.58);
+        int bh = (int) (s * 0.32);
+        g.setColor(Color.WHITE);
+        g.fillRoundRect(bx, by, bw, bh, s / 6, s / 6);
+        g.setColor(new Color(0xD32F2F));
+        for (int i = 0; i < 3; i++) {
+            g.fillRect(bx + 1, by + bh / 6 + i * bh / 3, bw - 2, Math.max(2, bh / 8));
+        }
+        g.setColor(new Color(0x5D4037));
+        g.fillRect(bx, by + bh - bh / 4, bw, bh / 6);
         g.setColor(new Color(0xFFE0B2));
-        g.fill(new Ellipse2D.Double(x + s * 0.25, y + s * 0.12, s * 0.5, s * 0.46));
-        g.setColor(new Color(0xF9A825));
-        g.fillArc((int) (x + s * 0.22), (int) (y + s * 0.08), (int) (s * 0.56), (int) (s * 0.3), 0, 180);
-        g.setColor(Color.BLACK);
-        g.fillOval((int) (x + s * 0.37), (int) (y + s * 0.32), s / 12 + 1, s / 10 + 1);
-        g.fillOval((int) (x + s * 0.56), (int) (y + s * 0.32), s / 12 + 1, s / 10 + 1);
+        g.fill(new Ellipse2D.Double(x + s * 0.28, y + s * 0.24, s * 0.44, s * 0.38));
+        g.setColor(new Color(0x212121));
+        Polygon hat = new Polygon();
+        hat.addPoint(x + (int) (s * 0.14), y + (int) (s * 0.3));
+        hat.addPoint(x + (int) (s * 0.3), y + (int) (s * 0.08));
+        hat.addPoint(x + s / 2, y + (int) (s * 0.02));
+        hat.addPoint(x + (int) (s * 0.7), y + (int) (s * 0.08));
+        hat.addPoint(x + (int) (s * 0.86), y + (int) (s * 0.3));
+        hat.addPoint(x + s / 2, y + (int) (s * 0.24));
+        g.fillPolygon(hat);
+        g.setColor(new Color(0xFFCA28));
+        g.drawPolyline(new int[] {x + (int) (s * 0.14), x + s / 2, x + (int) (s * 0.86)},
+                new int[] {y + (int) (s * 0.3), y + (int) (s * 0.24), y + (int) (s * 0.3)}, 3);
+        g.setColor(Color.WHITE);
+        int sk = Math.max(3, s / 9);
+        g.fillOval(x + s / 2 - sk / 2, y + (int) (s * 0.1), sk, sk);
+        g.setColor(new Color(0x212121));
+        g.drawLine(x + (int) (s * 0.3), y + (int) (s * 0.34), x + (int) (s * 0.7), y + (int) (s * 0.44));
+        g.fillOval(x + (int) (s * 0.34), y + (int) (s * 0.36), s / 7, s / 9);
+        g.fillOval(x + (int) (s * 0.56), y + (int) (s * 0.4), s / 12 + 1, s / 10 + 1);
+        g.drawArc(x + (int) (s * 0.4), y + (int) (s * 0.44), s / 5, s / 10, 200, 140);
     }
 
     private static void enemy(Graphics2D g, int x, int y, int s) {
-        int m = s / 7;
         g.setColor(new Color(0, 0, 0, 50));
-        g.fillOval(x + m, y + s - m - 4, s - 2 * m, 7);
-        Polygon body = new Polygon();
-        body.addPoint(x + m, y + s - m);
-        body.addPoint(x + m, y + s / 2);
-        body.addPoint(x + s / 2, y + m);
-        body.addPoint(x + s - m, y + s / 2);
-        body.addPoint(x + s - m, y + s - m);
-        body.addPoint(x + s - m - s / 8, y + s - m - s / 10);
-        body.addPoint(x + s / 2, y + s - m);
-        body.addPoint(x + m + s / 8, y + s - m - s / 10);
-        g.setColor(new Color(0xC62828));
-        g.fillPolygon(body);
-        g.setColor(new Color(0x7F0000));
-        g.drawPolygon(body);
-        eyes(g, x, y, s, new Color(0xFFEB3B));
+        g.fillOval(x + s / 6, y + s - s / 8 - 4, s - s / 3, 7);
+        g.setColor(new Color(0xB0BEC5));
+        g.setStroke(new BasicStroke(Math.max(2f, s / 18f)));
+        g.drawLine(x + (int) (s * 0.78), y + (int) (s * 0.82), x + (int) (s * 0.9), y + (int) (s * 0.4));
+        g.setStroke(new BasicStroke(1f));
+        g.setColor(new Color(0x5D4037));
+        g.fillRect(x + (int) (s * 0.72), y + (int) (s * 0.78), s / 7, s / 16 + 1);
+        g.setColor(new Color(0x37474F));
+        g.fillRoundRect(x + s / 4, y + (int) (s * 0.58), s / 2, (int) (s * 0.32), s / 6, s / 6);
+        g.setColor(new Color(0x263238));
+        g.fillRect(x + s / 2 - 1, y + (int) (s * 0.58), 3, (int) (s * 0.32));
+        g.setColor(new Color(0xD7A27A));
+        g.fill(new Ellipse2D.Double(x + s * 0.28, y + s * 0.22, s * 0.44, s * 0.4));
+        g.setColor(new Color(0x3E2723));
+        g.fillArc(x + (int) (s * 0.28), y + (int) (s * 0.36), (int) (s * 0.44), (int) (s * 0.34), 180, 180);
+        g.setColor(new Color(0x8E0000));
+        g.fillArc(x + (int) (s * 0.26), y + (int) (s * 0.14), (int) (s * 0.48), (int) (s * 0.24), 0, 180);
+        g.fillPolygon(new int[] {x + (int) (s * 0.72), x + (int) (s * 0.86), x + (int) (s * 0.82)},
+                new int[] {y + (int) (s * 0.24), y + (int) (s * 0.2), y + (int) (s * 0.34)}, 3);
+        g.setColor(Color.WHITE);
+        int ew = Math.max(3, s / 9);
+        g.fillOval(x + (int) (s * 0.36), y + (int) (s * 0.34), ew, ew);
+        g.fillOval(x + (int) (s * 0.54), y + (int) (s * 0.34), ew, ew);
+        g.setColor(new Color(0xFF1744));
+        g.fillOval(x + (int) (s * 0.36) + ew / 4, y + (int) (s * 0.34) + ew / 4, ew / 2 + 1, ew / 2 + 1);
+        g.fillOval(x + (int) (s * 0.54) + ew / 4, y + (int) (s * 0.34) + ew / 4, ew / 2 + 1, ew / 2 + 1);
+        g.setColor(new Color(0x1B0000));
+        g.setStroke(new BasicStroke(Math.max(1.5f, s / 30f)));
+        g.drawLine(x + (int) (s * 0.33), y + (int) (s * 0.3), x + (int) (s * 0.46), y + (int) (s * 0.35));
+        g.drawLine(x + (int) (s * 0.67), y + (int) (s * 0.3), x + (int) (s * 0.54), y + (int) (s * 0.35));
+        g.setStroke(new BasicStroke(1f));
+        g.setColor(Color.WHITE);
+        g.fillRect(x + (int) (s * 0.44), y + (int) (s * 0.5), s / 10, s / 20 + 1);
     }
 
     private static void boss(Graphics2D g, int x, int y, int s, double pulse) {
         int glow = (int) (s * 0.08 * pulse);
-        g.setColor(new Color(156, 39, 176, 70));
+        g.setColor(new Color(0, 150, 136, 70));
         g.fillOval(x - glow, y - glow, s + 2 * glow, s + 2 * glow);
-        g.setPaint(new GradientPaint(x, y, new Color(0x7B1FA2), x, y + s, new Color(0x311B92)));
-        g.fill(new RoundRectangle2D.Double(x + s * 0.08, y + s * 0.2, s * 0.84, s * 0.74, s * 0.4, s * 0.4));
-        g.setColor(new Color(0xE1BEE7));
-        Polygon hornL = new Polygon(new int[] {x + s / 5, x + s / 3, x + s / 8},
-                new int[] {y + s / 4, y + s / 4, y}, 3);
-        Polygon hornR = new Polygon(new int[] {x + s - s / 5, x + s - s / 3, x + s - s / 8},
-                new int[] {y + s / 4, y + s / 4, y}, 3);
-        g.fillPolygon(hornL);
-        g.fillPolygon(hornR);
-        eyes(g, x, y + s / 10, s, new Color(0xFF1744));
-        g.setColor(new Color(0xFFFFFF));
+        g.setColor(new Color(0x0277BD));
+        g.fillRect(x, y + (int) (s * 0.8), s, s - (int) (s * 0.8));
+        g.setStroke(new BasicStroke(Math.max(4f, s / 7f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(0x00695C));
+        g.drawArc(x + s / 12, y + (int) (s * 0.55), s / 3, s / 3, 0, 180);
+        g.drawArc(x + s * 2 / 3 - s / 12, y + (int) (s * 0.6), s / 3, s / 3, 0, 180);
+        g.setStroke(new BasicStroke(1f));
+        g.setPaint(new GradientPaint(x, y, new Color(0x26A69A), x, y + s, new Color(0x004D40)));
+        g.fill(new RoundRectangle2D.Double(x + s * 0.22, y + s * 0.16, s * 0.56, s * 0.66, s * 0.4, s * 0.4));
+        g.setColor(new Color(0x80CBC4));
+        for (int i = 0; i < 3; i++) {
+            int fx = x + s / 3 + i * s / 9;
+            g.fillPolygon(new int[] {fx, fx + s / 18, fx + s / 9}, new int[] {y + s / 5, y + s / 30, y + s / 5}, 3);
+        }
+        g.setColor(new Color(0xB2DFDB));
+        g.fill(new Ellipse2D.Double(x + s * 0.32, y + s * 0.6, s * 0.36, s * 0.18));
+        eyes(g, x, y - s / 12, s, new Color(0xFFEB3B));
+        g.setColor(Color.WHITE);
         for (int i = 0; i < 4; i++) {
-            int tx = x + s / 3 + i * s / 10;
-            g.fillPolygon(new int[] {tx, tx + s / 20, tx + s / 10}, new int[] {y + (int) (s * 0.72), y + (int) (s * 0.8), y + (int) (s * 0.72)}, 3);
+            int tx = x + s / 3 + i * s / 12;
+            g.fillPolygon(new int[] {tx, tx + s / 24, tx + s / 12}, new int[] {y + (int) (s * 0.62), y + (int) (s * 0.7), y + (int) (s * 0.62)}, 3);
         }
     }
 

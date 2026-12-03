@@ -14,6 +14,7 @@ import nangorblast.bomb.BombManager;
 import nangorblast.bomb.BombType;
 import nangorblast.common.Direction;
 import nangorblast.common.Position;
+import nangorblast.core.Difficulty;
 import nangorblast.core.GameCommand;
 import nangorblast.core.GameEventListener;
 import nangorblast.core.GameWorld;
@@ -61,7 +62,8 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
     private Player player;
     private BombManager bombs;
     private EnemyController enemies;
-    private EnemyLoop enemyLoop;
+    private TickLoop enemyLoop;
+    private Difficulty difficulty = Difficulty.MEDIUM;
     private PowerUpDropper dropper;
 
     public NangorWorld(MapTheme theme) {
@@ -71,11 +73,11 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
     @Override
     public synchronized void initialize() throws GameInitException {
         try {
-            map = MapLoader.load(theme);
+            map = MapLoader.load(difficulty.mapPath(), theme);
         } catch (MapException e) {
             throw new GameInitException("Map gagal dimuat: " + e.getMessage(), e);
         }
-        player = new Player(map.playerSpawn());
+        player = new Player(map.playerSpawn(), difficulty.lives());
         bombs = new BombManager();
         enemies = new EnemyController(this);
         enemies.addListener(new EnemyScoreBridge(this::fireEnemyDefeated));
@@ -84,10 +86,22 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         } catch (EnemySpawnException e) {
             throw new GameInitException("Enemy gagal dibuat: " + e.getMessage(), e);
         }
-        enemyLoop = new EnemyLoop(enemies);
+        EnemyController controller = enemies;
+        double speed = difficulty.enemySpeed();
+        enemyLoop = new TickLoop(EnemyLoop.THREAD_NAME, EnemyController.TICK_MILLIS) {
+            @Override
+            protected void onTick(double dt) {
+                controller.tick(dt * speed);
+            }
+        };
         dropper = new PowerUpDropper(random, powerUps::add);
         map.addBlockListener(dropper);
         preparePowerUps();
+    }
+
+    @Override
+    public synchronized void setDifficulty(Difficulty difficulty) {
+        this.difficulty = difficulty;
     }
 
     @Override

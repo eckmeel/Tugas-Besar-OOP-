@@ -51,8 +51,15 @@ public class Player implements Updatable {
     /** Sisa waktu sebelum player boleh melangkah lagi (diatur oleh speed). */
     private double moveCooldown;
 
+    private final int initialLives;
+
     public Player(Position spawnPosition) {
+        this(spawnPosition, INITIAL_LIVES);
+    }
+
+    public Player(Position spawnPosition, int initialLives) {
         this.spawnPosition = spawnPosition;
+        this.initialLives = Math.max(1, Math.min(MAX_LIVES, initialLives));
         reset();
     }
 
@@ -64,7 +71,7 @@ public class Player implements Updatable {
     public synchronized void reset() {
         position = spawnPosition;
         direction = Direction.DOWN;
-        lives = INITIAL_LIVES;
+        lives = initialLives;
         bombCapacity = INITIAL_BOMB_CAPACITY;
         activeBombs = 0;
         blastRange = INITIAL_BLAST_RANGE;

@@ -42,6 +42,7 @@ public class GameManager {
     private final List<TickLoop> runningLoops = new CopyOnWriteArrayList<>();
 
     private boolean worldInitialized;
+    private Difficulty difficulty = Difficulty.MEDIUM;
 
     public GameManager(GameWorld world, ScoreManager scoreManager, GameTimer timer) {
         this.world = Objects.requireNonNull(world);
@@ -66,17 +67,23 @@ public class GameManager {
      * @throws GameInitException jika dunia gagal disiapkan, misalnya map tidak valid
      */
     public void startGame(TickLoop gameLoop) throws GameInitException {
+        startGame(gameLoop, difficulty);
+    }
+
+    public void startGame(TickLoop gameLoop, Difficulty chosen) throws GameInitException {
         if (state.get() != GameState.MENU) {
             throw new IllegalStateException("Permainan hanya bisa dimulai dari MENU, sekarang " + state.get());
         }
-        if (worldInitialized) {
+        if (worldInitialized && chosen == difficulty) {
             world.reset();
         } else {
+            world.setDifficulty(chosen);
             world.initialize();
             worldInitialized = true;
+            difficulty = chosen;
         }
         scoreManager.reset();
-        timer.reset();
+        timer.setInitialSeconds(chosen.timeSeconds());
         commands.clear();
 
         changeState(GameState.MENU, GameState.PLAYING);
@@ -233,6 +240,10 @@ public class GameManager {
 
     public GameState getState() {
         return state.get();
+    }
+
+    public Difficulty getDifficulty() {
+        return difficulty;
     }
 
     public GameWorld getWorld() {

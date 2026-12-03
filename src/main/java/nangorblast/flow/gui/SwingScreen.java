@@ -54,6 +54,7 @@ public class SwingScreen implements GameScreen {
 
     private final BlockingQueue<Key> keys = new LinkedBlockingQueue<>();
     private final Canvas canvas = new Canvas();
+    private final GameMusic music = new GameMusic();
     private volatile Scene scene = new Scene.TextScene("NANGOR BLAST", List.of("Memuat..."));
     private JFrame frame;
     private Timer animation;
@@ -85,6 +86,7 @@ public class SwingScreen implements GameScreen {
 
     @Override
     public void close() {
+        music.close();
         runOnEdt(() -> {
             if (animation != null) {
                 animation.stop();
@@ -147,27 +149,32 @@ public class SwingScreen implements GameScreen {
 
     @Override
     public void drawMenu(Menu<?> menu, String message) {
+        music.play(GameMusic.Tune.LOBBY);
         show(new Scene.MenuScene(menu.getTitle(), options(menu), message));
     }
 
     @Override
     public void drawText(String title, List<String> lines) {
+        music.play(GameMusic.Tune.LOBBY);
         show(new Scene.TextScene(title, List.copyOf(lines)));
     }
 
     @Override
     public void drawGame(GameManager game) {
+        music.play(GameMusic.Tune.THEME);
         show(playScene(game));
     }
 
     @Override
     public void drawPause(GameManager game, Menu<?> pauseMenu, String message) {
+        music.pause();
         show(new Scene.PauseScene(playScene(game), pauseMenu.getTitle(), options(pauseMenu), message));
     }
 
     @Override
     public void drawGameOver(GameManager game) {
         boolean win = game.getState() == GameState.WIN;
+        music.play(win ? GameMusic.Tune.WIN : GameMusic.Tune.LOSE);
         String reason = game.getWorld().playerLives() <= 0 ? "Nyawa habis." : "Waktu habis.";
         show(new Scene.GameOverScene(win, game.getScore(), game.getWinBonus(), reason));
     }
@@ -233,6 +240,10 @@ public class SwingScreen implements GameScreen {
             addKeyListener(new KeyAdapter() {
                 @Override
                 public void keyPressed(KeyEvent e) {
+                    if (e.getKeyCode() == KeyEvent.VK_M) {
+                        music.toggleMute();
+                        return;
+                    }
                     Optional<Key> key = toKey(e);
                     if (key.isEmpty()) {
                         return;
