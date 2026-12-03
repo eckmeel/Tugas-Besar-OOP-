@@ -7,10 +7,6 @@ import nangorblast.common.Direction;
 import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 
-/**
- * Draco - Swoop: menerjang lurus ke posisi player saat serangan dimulai.
- * Hanya bisa dipakai jika Draco dan player sebaris/sekolom dan tidak terhalang block.
- */
 public class SwoopAttack implements AttackPattern {
 
     @Override

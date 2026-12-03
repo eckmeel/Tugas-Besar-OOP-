@@ -19,16 +19,6 @@ import nangorblast.common.Position;
 import nangorblast.enemy.boss.Boss;
 import nangorblast.enemy.exception.EnemySpawnException;
 
-/**
- * "Enemy Loop" pada F09.3: memperbarui seluruh Normal Enemy dan Boss secara
- * berkala di thread terpisah bernama {@code enemy-loop}.
- *
- * Dua cara pakai:
- * <ol>
- *   <li>{@link #start()} -> berjalan sendiri di thread enemy-loop (concurrency).</li>
- *   <li>Panggil {@link #tick(double)} manual dari game loop utama (dipakai test).</li>
- * </ol>
- */
 public class EnemyController implements AutoCloseable {
 
     public static final long TICK_MILLIS = 50;
@@ -49,9 +39,6 @@ public class EnemyController implements AutoCloseable {
         this.ctx = ctx;
     }
 
-    // ================= setup =================
-
-    /** Daftarkan enemy awal dari map (validasi titik spawn, F00.3). */
     public void register(Enemy enemy) throws EnemySpawnException {
         Position p = enemy.getSpawnPosition();
         if (!ctx.inBounds(p)) {
@@ -71,8 +58,6 @@ public class EnemyController implements AutoCloseable {
     public void addListener(EnemyEventListener listener) {
         listeners.add(listener);
     }
-
-    // ================= lifecycle (concurrency) =================
 
     public void start() {
         synchronized (lifecycleLock) {
@@ -97,18 +82,16 @@ public class EnemyController implements AutoCloseable {
         try {
             tick(dt);
         } catch (RuntimeException e) {
-            // Exception di scheduled task akan menghentikan loop diam-diam, jadi log di sini.
             LOG.log(Level.ERROR, "Error di enemy-loop", e);
         }
     }
 
-    /** F09.5: saat PAUSED seluruh pergerakan & timer serangan berhenti. */
     public void pause() {
         paused.set(true);
     }
 
     public void resume() {
-        lastTickNanos = System.nanoTime(); // jangan hitung waktu selama pause
+        lastTickNanos = System.nanoTime(); 
         paused.set(false);
     }
 
@@ -131,9 +114,6 @@ public class EnemyController implements AutoCloseable {
         stop();
     }
 
-    // ================= game logic =================
-
-    /** Perbarui seluruh enemy sebanyak {@code dt} detik. */
     public void tick(double dt) {
         if (paused.get()) {
             return;
@@ -148,12 +128,6 @@ public class EnemyController implements AutoCloseable {
         }
     }
 
-    /**
-     * Dipanggil modul Explosion (F03) SATU KALI per aktivasi explosion dengan
-     * seluruh tile yang terkena. Normal Enemy selalu kena, Boss hanya ketika rentan.
-     *
-     * @return daftar enemy yang benar-benar menerima damage
-     */
     public List<Enemy> damageAt(Collection<Position> tiles, DamageSource source) {
         Set<Position> area = new HashSet<>(tiles);
         List<Enemy> hit = new ArrayList<>();
@@ -187,7 +161,6 @@ public class EnemyController implements AutoCloseable {
         }
     }
 
-    /** F00.4 Restart: kembalikan enemy awal, buang Hatchling / Altair hasil spawn. */
     public void reset() {
         enemies.clear();
         for (Enemy e : initialRoster) {
@@ -197,9 +170,6 @@ public class EnemyController implements AutoCloseable {
         lastTickNanos = System.nanoTime();
     }
 
-    // ================= query (untuk render, F09.4 Game Over, dan EnemyContext) =================
-
-    /** Syarat WIN (sebagian): seluruh Normal Enemy, Hatchling, dan Boss sudah kalah. */
     public boolean allDefeated() {
         return enemies.activeCount() == 0;
     }
@@ -216,12 +186,10 @@ public class EnemyController implements AutoCloseable {
         return enemies.findAt(p);
     }
 
-    /** Dipakai implementasi {@link EnemyContext#isOccupiedByEnemy}. */
     public boolean isOccupied(Position p, Enemy except) {
         return enemies.isOccupied(p, except);
     }
 
-    /** Tile yang perlu dicetak '!' oleh renderer. */
     public Set<Position> warningTiles() {
         Set<Position> out = new LinkedHashSet<>();
         for (Boss b : activeBosses()) {
@@ -230,7 +198,6 @@ public class EnemyController implements AutoCloseable {
         return out;
     }
 
-    /** Tile serangan boss yang sedang aktif. */
     public Set<Position> attackTiles() {
         Set<Position> out = new LinkedHashSet<>();
         for (Boss b : activeBosses()) {

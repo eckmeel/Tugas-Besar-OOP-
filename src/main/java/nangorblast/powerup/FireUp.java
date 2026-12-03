@@ -3,7 +3,6 @@ package nangorblast.powerup;
 import nangorblast.common.Position;
 import nangorblast.player.Player;
 
-/** Fire Up: blastrange +1, maksimal 5 tile. */
 public class FireUp extends PowerUp {
 
     public FireUp(Position position) {

@@ -19,14 +19,6 @@ import java.util.function.Consumer;
 import nangorblast.flow.Key;
 import nangorblast.flow.MapMakerView;
 
-/**
- * Menggambar satu {@link Scene} ke Graphics2D.
- *
- * Semua koordinat memakai ukuran dasar {@link #BASE_W} x {@link #BASE_H},
- * lalu diskalakan supaya pas dengan ukuran jendela. Kelas ini tidak tahu
- * apa-apa soal JFrame, sehingga bisa dipakai juga untuk menggambar ke
- * BufferedImage (misalnya untuk screenshot dokumentasi buklet).
- */
 final class SceneRenderer {
 
     static final int BASE_W = 960;
@@ -54,17 +46,14 @@ final class SceneRenderer {
         {"WASD / panah", "Gerak / tendang bomb"}, {"B / Spasi", "Pasang bomb"}, {"N / E / R", "Normal/Pumped/Remote"},
         {"Q", "Ledakkan Remote"}, {"P / Esc", "Pause"}, {"M", "Suara on/off"},
     };
-    /** Kontrol Local Multiplayer (B04). */
     private static final String[][] COOP_CONTROLS = {
         {"P1 WASD", "Gerak / tendang"}, {"P1 B / Spasi", "Pasang bomb"}, {"P1 N/E/R, Q", "Pilih / detonate"},
         {"P2 Panah/IJKL", "Gerak / tendang"}, {"P2 O / Enter", "Pasang bomb"}, {"P2 7/8/9, U", "Pilih / detonate"},
         {"P / Esc", "Pause"},
     };
 
-    /** Area yang bisa diklik mouse, dalam koordinat dasar. */
     record Hit(Rectangle area, Key key) { }
 
-    /** Skala dan posisi gambar dasar di dalam jendela berukuran w x h. */
     record Fit(double scale, double offsetX, double offsetY) {
         static Fit of(int w, int h) {
             double scale = Math.min(w / (double) BASE_W, h / (double) BASE_H);
@@ -76,17 +65,10 @@ final class SceneRenderer {
 
     private static final Map<String, Font> FONTS = new ConcurrentHashMap<>();
 
-    /** Font yang dipakai ulang, supaya tidak membuat objek Font baru setiap frame. */
     private static Font font(String family, int style, int size) {
         return FONTS.computeIfAbsent(family + "/" + style + "/" + size, k -> new Font(family, style, size));
     }
 
-    /**
-     * Tempel tile dari cache di koordinat dasar (bx, by) berukuran bs.
-     * Ukuran piksel tile dihitung dari skala jendela (termasuk scaling layar
-     * Windows), jadi gambar tetap tajam di layar besar dan antar tile tidak
-     * ada celah.
-     */
     private static void sprite(Graphics2D g, char c, int bx, int by, int bs, double pulse, boolean alt) {
         AffineTransform t = g.getTransform();
         int x0 = (int) Math.round(t.getTranslateX() + bx * t.getScaleX());
@@ -99,10 +81,6 @@ final class SceneRenderer {
         g.setTransform(t);
     }
 
-    /**
-     * @param pulse nilai 0..1 yang berubah terhadap waktu untuk animasi kecil
-     * @param hits  diisi dengan area yang bisa diklik (boleh null)
-     */
     static void paint(Graphics2D g, Scene scene, int w, int h, double pulse, List<Hit> hits) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -123,11 +101,6 @@ final class SceneRenderer {
             case Scene.EditorScene e -> editor(g, e.view(), pulse);
         }
     }
-
-    // ------------------------------------------------------------------
-    // Menu utama dan teks
-    // ------------------------------------------------------------------
-
     private static void menu(Graphics2D g, Scene.MenuScene m, double pulse, List<Hit> hits) {
         backdrop(g, pulse);
         pirateScene(g, pulse);
@@ -208,10 +181,6 @@ final class SceneRenderer {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Permainan
-    // ------------------------------------------------------------------
-
     private static final int HUD_LIVES_X = 260;
     private static final int HUD_SCORE_X = HUD_LIVES_X + 170;
     private static final int HUD_TIME_X = HUD_SCORE_X + 150;
@@ -220,7 +189,6 @@ final class SceneRenderer {
     private static void play(Graphics2D g, Scene.PlayScene p, double pulse) {
         int rows = p.map().size();
         int cols = rows == 0 ? 0 : p.map().get(0).length();
-        // Bagian yang diam (latar HUD, bayangan map, panel legenda) digambar sekali lalu di-cache.
         boolean coop = p.hud().coop();
         drawCached(g, "play:" + cols + "x" + rows + (coop ? ":coop" : ""), cg -> {
             cg.setColor(BG);
@@ -291,7 +259,6 @@ final class SceneRenderer {
 
     private static void hudValues(Graphics2D g, Scene.Hud hud) {
         if (hud.coop()) {
-            // B04: satu baris kecil per pemain untuk nyawa dan bomb terpilih.
             for (int p = 0; p < hud.lives().size(); p++) {
                 int y = 8 + p * 26;
                 g.setColor(p == 0 ? ACCENT : DANGER);
@@ -328,11 +295,6 @@ final class SceneRenderer {
     }
 
     private static final Map<String, BufferedImage> LAYERS = new ConcurrentHashMap<>();
-
-    /**
-     * Gambar lapisan statis seukuran layar dasar dari cache. Lapisan dibuat
-     * ulang hanya jika ukuran jendela berubah.
-     */
     private static void drawCached(Graphics2D g, String name, Consumer<Graphics2D> painter) {
         AffineTransform t = g.getTransform();
         int x0 = (int) Math.round(t.getTranslateX());
@@ -467,10 +429,6 @@ final class SceneRenderer {
         addHit(hits, px + pw - 50 - bw, py + 290, bw, 44, Key.special(Key.Kind.ENTER));
     }
 
-    // ------------------------------------------------------------------
-    // Map Maker (B03)
-    // ------------------------------------------------------------------
-
     private static final int EDIT_TILE = 38;
     private static final int EDIT_Y = 78;
 
@@ -499,7 +457,6 @@ final class SceneRenderer {
                 sprite(g, line.charAt(c), MAP_X + c * EDIT_TILE, EDIT_Y + r * EDIT_TILE, EDIT_TILE, 0, (r + c) % 2 == 1);
             }
         }
-        // Kursor: bingkai berdenyut dan pratinjau isi terpilih.
         int cx = MAP_X + v.cursorX() * EDIT_TILE;
         int cy = EDIT_Y + v.cursorY() * EDIT_TILE;
         g.setColor(new Color(255, 202, 40, 70 + (int) (pulse * 80)));
@@ -509,7 +466,6 @@ final class SceneRenderer {
         g.drawRect(cx + 1, cy + 1, EDIT_TILE - 3, EDIT_TILE - 3);
         g.setStroke(new BasicStroke(1f));
 
-        // Pesan status dan hasil validasi di bawah map.
         int y = EDIT_Y + rows * EDIT_TILE + 26;
         if (!v.status().isEmpty()) {
             g.setColor(v.error() ? DANGER : new Color(0x69F0AE));
@@ -525,7 +481,6 @@ final class SceneRenderer {
             y += 17;
         }
 
-        // Palet dan kontrol di kanan.
         int x = MAP_X + cols * EDIT_TILE + 24;
         int w = BASE_W - x - 20;
         panel(g, x, EDIT_Y - 6, w, BASE_H - EDIT_Y - 14);
@@ -578,10 +533,6 @@ final class SceneRenderer {
         FontMetrics fm = g.getFontMetrics();
         g.drawString(value, right - fm.stringWidth(value), y);
     }
-
-    // ------------------------------------------------------------------
-    // Komponen kecil
-    // ------------------------------------------------------------------
 
     private static void backdrop(Graphics2D g, double pulse) {
         String strip = "#D.W.S.G.E.o.*.B.+.r.X.#";

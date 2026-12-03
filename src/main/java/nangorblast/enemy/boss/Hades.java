@@ -8,7 +8,6 @@ import nangorblast.common.Direction;
 import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 
-/** F05.3.4 Boss Red Mountain - Hades. Rentan setelah Heavy Punch dan Spin Attack. */
 public class Hades extends Boss {
 
     private final List<AttackPattern> patterns;
@@ -28,7 +27,6 @@ public class Hades extends Boss {
         this.patterns = List.of(heavyPunch, spin, beam, groundSlam);
     }
 
-    /** 3 tile lurus; fase 2 ditambah 2 tile di samping ujung (bentuk T). */
     private static Set<Position> heavyPunch(Boss b, EnemyContext c) {
         List<Position> line = AttackShapes.line(b.getPosition(), b.getDirection(), 3, c);
         Set<Position> out = new LinkedHashSet<>(line);

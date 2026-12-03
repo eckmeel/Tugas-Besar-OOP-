@@ -16,20 +16,6 @@ import nangorblast.block.BlockFactory;
 import nangorblast.block.BlockListener;
 import nangorblast.common.Position;
 
-/**
- * Map permainan berukuran 14 x 10 tile (F07): terrain, Block, titik spawn,
- * pintu keluar, dan mekanisme lingkungan.
- *
- *
- * Buat objek ini lewat {@link MapLoader#load(MapTheme)} agar map selalu
- * tervalidasi (F00.3) sebelum dipakai.
- *
- * Thread-safety: perubahan kondisi (blast, update, onPlayerMoved, reset)
- * terjadi di thread game-loop dan di-synchronized. Query dari thread
- * enemy-loop tidak memakai lock; ia membaca field volatile milik Block dan
- * ConcurrentHashMap milik mekanisme, sehingga tidak ada risiko deadlock
- * dengan lock milik Enemy.
- */
 public class GameMap {
 
     public static final int WIDTH = 14;
@@ -50,14 +36,6 @@ public class GameMap {
 
     private volatile Position lastPlayerPosition;
 
-    /**
-     * Bangun map dari blueprint. Hanya memeriksa struktur minimum yang
-     * dibutuhkan agar objek konsisten; validasi lengkap F00.3 dilakukan
-     * {@link MapLoader} sebelum constructor ini dipanggil.
-     *
-     * @throws IllegalArgumentException jika ukuran bukan 14 x 10, ada simbol
-     *         tidak dikenal, atau jumlah Player/Boss/Exit bukan tepat satu
-     */
     public GameMap(MapBlueprint blueprint) {
         this.blueprint = Objects.requireNonNull(blueprint, "blueprint");
         requireStructure(blueprint);
@@ -101,10 +79,6 @@ public class GameMap {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Ukuran dan titik penting
-    // ------------------------------------------------------------------
-
     public int width() {
         return WIDTH;
     }
@@ -125,7 +99,6 @@ public class GameMap {
         return playerSpawn;
     }
 
-    /** Lima titik spawn Normal Enemy, urut baris lalu kolom. */
     public List<Position> enemySpawns() {
         return enemySpawns;
     }
@@ -142,29 +115,18 @@ public class GameMap {
         return exit.equals(p);
     }
 
-    /** Power-Up yang ditaruh langsung di layout (kosong untuk Blue Resort). */
     public Map<Position, Character> initialPowerUps() {
         return blueprint.powerUps();
     }
 
-    /**
-     * Layout awal lengkap dengan simbol P/E/B, untuk
-     * {@code EnemySpawner.spawnInto(controller, map.layoutLines(), map.theme().bossType())}.
-     */
     public List<String> layoutLines() {
         return blueprint.layoutLines();
     }
 
-    // ------------------------------------------------------------------
-    // Query tile (aman dipanggil dari thread mana saja)
-    // ------------------------------------------------------------------
-
-    /** Jenis lantai di posisi tersebut, kosong jika di luar map. */
     public Optional<TileType> tileAt(Position p) {
         return inBounds(p) ? Optional.of(terrain[p.y()][p.x()]) : Optional.empty();
     }
 
-    /** Block yang MASIH ADA di posisi tersebut. */
     public Optional<Block> blockAt(Position p) {
         if (!inBounds(p)) {
             return Optional.empty();
@@ -173,21 +135,14 @@ public class GameMap {
         return b != null && b.isActive() ? Optional.of(b) : Optional.empty();
     }
 
-    /** Seluruh block pada map, termasuk yang sudah hancur (F00.1 atribut blocks). */
     public List<Block> blocks() {
         return blockList;
     }
 
-    /** Block yang masih ada. */
     public List<Block> activeBlocks() {
         return blockList.stream().filter(Block::isActive).toList();
     }
 
-    /**
-     * Tile bisa dilalui Player/Enemy menurut kondisi map: di dalam map, tidak
-     * ada block, dan lantainya bisa dilalui (Gate CLOSED tidak bisa).
-     * Entitas lain (bomb, enemy, player) dicek oleh modul pemanggil.
-     */
     public boolean isWalkable(Position p) {
         if (!inBounds(p) || blockAt(p).isPresent()) {
             return false;
@@ -195,7 +150,6 @@ public class GameMap {
         return mechanism.isPassable(p, terrain[p.y()][p.x()]);
     }
 
-    /** Bomb hanya boleh di tile yang bisa dilalui (F02.3 poin 5, F04.2.1 poin 3). */
     public boolean canPlaceBomb(Position p) {
         if (!inBounds(p)) {
             return false;
@@ -204,7 +158,6 @@ public class GameMap {
         return (b == null || b.canHoldBomb()) && isWalkable(p);
     }
 
-    /** Tile menghentikan Explosion: block yang masih ada atau Gate CLOSED. Luar map dianggap menghentikan. */
     public boolean blocksExplosion(Position p) {
         if (!inBounds(p)) {
             return true;
@@ -216,24 +169,13 @@ public class GameMap {
         return mechanism.stopsExplosion(p, terrain[p.y()][p.x()]);
     }
 
-    /**
-     * Tile solid bagi serangan boss (EnemyContext#isSolid milik F05): block
-     * apa pun atau Gate CLOSED, dan luar map.
-     */
     public boolean isSolid(Position p) {
         return blocksExplosion(p);
     }
 
-    /** Pengali kecepatan Player di tile ini, 0.5 pada Water Tile (F07.3.2 poin 2). */
     public double speedMultiplierAt(Position p) {
         return tileAt(p).map(TileType::speedMultiplier).orElse(1.0);
     }
-
-    /**
-     * Simbol legenda tile ini sesuai kondisi sekarang, tanpa entitas.
-     *
-     * @throws IllegalArgumentException jika posisi di luar map
-     */
     public char symbolAt(Position p) {
         if (!inBounds(p)) {
             throw new IllegalArgumentException("Posisi di luar map: " + p);
@@ -246,7 +188,6 @@ public class GameMap {
         return mechanism.symbolAt(p, t);
     }
 
-    /** Salinan simbol seluruh map [baris][kolom]. Mengubah hasilnya tidak mengubah map. */
     public char[][] snapshotSymbols() {
         char[][] out = new char[HEIGHT][WIDTH];
         for (int y = 0; y < HEIGHT; y++) {
@@ -261,31 +202,10 @@ public class GameMap {
         return mechanism;
     }
 
-    /** Status mekanisme lingkungan untuk HUD. */
     public List<String> statusLines() {
         return mechanism.statusLines();
     }
 
-    // ------------------------------------------------------------------
-    // Perubahan kondisi (thread game-loop)
-    // ------------------------------------------------------------------
-
-    /**
-     * Penyebaran Explosion mengenai tile {@code p} (dipanggil F03 per tile).
-     *
-     * Contoh pemakaian di modul Explosion untuk satu arah:
-     * <pre>
-     *   for (int i = 1; i &lt;= range; i++) {
-     *       Position t = center.translate(dir, i);
-     *       BlastOutcome o = map.blastAt(t, bombType);
-     *       if (o.isPartOfExplosion()) area.add(t);
-     *       if (o.stopsSpread()) break;
-     *   }
-     * </pre>
-     *
-     * @param power jenis ledakan; hanya yang {@code breaksReinforced()} bisa
-     *              menghancurkan Reinforced Block
-     */
     public BlastOutcome blastAt(Position p, BlastPower power) {
         Objects.requireNonNull(power, "power");
         if (!inBounds(p)) {
@@ -312,11 +232,7 @@ public class GameMap {
         return outcome;
     }
 
-    /**
-     * Beri tahu map posisi player terbaru. Aman dipanggil setiap tick atau
-     * setiap kali player bergerak: mekanisme hanya bereaksi ketika posisi
-     * berubah, yaitu saat player MASUK ke tile baru (misalnya Switch).
-     */
+
     public synchronized void onPlayerMoved(Position position) {
         Position previous = lastPlayerPosition;
         lastPlayerPosition = position;
@@ -326,12 +242,11 @@ public class GameMap {
         mechanism.onPlayerEnter(position, terrain[position.y()][position.x()]);
     }
 
-    /** Perbarui mekanisme lingkungan (F09.3 Bomb &amp; Map Loop). */
     public synchronized void update(double dt, TileOccupancy occupancy) {
         mechanism.update(dt, Objects.requireNonNull(occupancy, "occupancy"));
     }
 
-    /** F00.4 Restart: semua block kembali, mekanisme kembali ke kondisi awal. */
+
     public synchronized void reset() {
         for (Block b : blockList) {
             b.reset();

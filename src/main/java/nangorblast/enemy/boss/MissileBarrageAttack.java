@@ -9,10 +9,6 @@ import java.util.Set;
 import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 
-/**
- * Cerberus - Missile Barrage: 3 misil (fase 2: 5) ke tile kosong berbeda;
- * salah satunya posisi player saat Warning dimulai, sisanya acak.
- */
 public class MissileBarrageAttack implements AttackPattern {
 
     @Override

@@ -5,18 +5,6 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/**
- * Loop yang berjalan di thread sendiri dan memanggil {@link #onTick(double)}
- * secara berkala. Bisa dijeda, dilanjutkan, dan dihentikan.
- *
- * Template Method: alur loop (tunggu jika dijeda, hitung dt, panggil tick,
- * tidur) sudah tetap di sini, subclass cukup mengisi {@link #onTick(double)}.
- * Dipakai oleh GameLoop dan bisa dipakai juga untuk Enemy Loop.
- *
- * Concurrency: {@code lock} dipegang selama satu tick berjalan. Karena itu
- * {@link #pause()} baru selesai setelah tick yang sedang berjalan selesai,
- * sehingga aman me-reset dunia setelah semua loop dijeda.
- */
 public abstract class TickLoop implements Runnable {
 
     private static final Logger LOG = Logger.getLogger(TickLoop.class.getName());
@@ -35,7 +23,6 @@ public abstract class TickLoop implements Runnable {
         this.tickMillis = tickMillis;
     }
 
-    /** Isi pekerjaan satu tick. {@code dt} adalah waktu sejak tick sebelumnya dalam detik. */
     protected abstract void onTick(double dt);
 
     public synchronized void start() {
@@ -79,7 +66,7 @@ public abstract class TickLoop implements Runnable {
         LOG.info(() -> "Loop '" + name + "' berhenti");
     }
 
-    /** @return true jika loop sempat menunggu karena dijeda */
+
     private boolean waitWhilePaused() throws InterruptedException {
         boolean waited = false;
         while (paused && running) {
@@ -98,7 +85,6 @@ public abstract class TickLoop implements Runnable {
         }
     }
 
-    /** Jeda loop. Method ini menunggu sampai tick yang sedang berjalan selesai. */
     public void pause() {
         lock.lock();
         try {
@@ -118,7 +104,6 @@ public abstract class TickLoop implements Runnable {
         }
     }
 
-    /** Hentikan loop. Aman dipanggil dari dalam loop itu sendiri. */
     public void stop() {
         running = false;
         resume();

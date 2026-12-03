@@ -9,14 +9,6 @@ import nangorblast.map.MapBlueprint;
 import nangorblast.map.MapCoords;
 import nangorblast.map.TileType;
 
-/**
- * F00.3 poin 5-6 dan F07.1 poin 7: Player punya jalur ke area Boss, ke
- * seluruh Normal Enemy (harus dikalahkan untuk WIN), dan ke pintu keluar,
- * dengan memperhitungkan block dan mekanisme lingkungan. Perkiraan waktu
- * minimum juga harus di bawah batas waktu permainan.
- *
- * Pencarian jalur dikerjakan {@link MapSolver}.
- */
 public class ReachabilityRule implements ValidationRule<MapBlueprint> {
 
     @Override

@@ -23,26 +23,10 @@ import nangorblast.core.GameState;
 import nangorblast.core.GameWorld;
 import nangorblast.flow.menu.Menu;
 
-/**
- * Implementasi {@link GameScreen} memakai library Lanterna, supaya input
- * keyboard bisa dibaca secara real-time tanpa menekan Enter.
- *
- * Di Linux/macOS game berjalan langsung di terminal. Di Windows, Lanterna
- * membuka jendela terminal sendiri karena console Windows tidak bisa
- * membaca tombol secara real-time tanpa library native.
- *
- * Method draw di-synchronized karena dipanggil dari thread game-loop dan
- * thread input.
- */
 public class LanternaScreen implements GameScreen {
-
-    /** Cara menampilkan game. */
     public enum DisplayMode {
-        /** Terminal biasa di Linux/macOS, jendela terminal di Windows. */
         AUTO,
-        /** Selalu buka jendela terminal Lanterna. */
         WINDOW,
-        /** Selalu pakai terminal tempat program dijalankan. */
         TERMINAL
     }
 
@@ -78,7 +62,6 @@ public class LanternaScreen implements GameScreen {
         }
         Terminal terminal = ((com.googlecode.lanterna.screen.TerminalScreen) screen).getTerminal();
         if (terminal instanceof SwingTerminalFrame frame) {
-            // Menutup jendela = keluar dari permainan.
             frame.addWindowListener(new WindowAdapter() {
                 @Override
                 public void windowClosed(WindowEvent e) {
@@ -101,10 +84,6 @@ public class LanternaScreen implements GameScreen {
             screen = null;
         }
     }
-
-    // ------------------------------------------------------------------
-    // Input
-    // ------------------------------------------------------------------
 
     @Override
     public Key readKey() {
@@ -141,10 +120,6 @@ public class LanternaScreen implements GameScreen {
             default -> Key.special(Key.Kind.OTHER);
         };
     }
-
-    // ------------------------------------------------------------------
-    // Gambar
-    // ------------------------------------------------------------------
 
     @Override
     public synchronized void drawMenu(Menu<?> menu, String message) {
@@ -252,7 +227,6 @@ public class LanternaScreen implements GameScreen {
         plain(g, TextColor.ANSI.WHITE);
         boolean coop = world.playerCount() > 1;
         if (coop) {
-            // B04: status tiap pemain di baris 1, skor dan waktu bersama di baris 2.
             String players = String.format("P1 Nyawa: %d Bomb: %s   |   P2 Nyawa: %d Bomb: %s",
                     world.playerLives(0), world.selectedBombLabel(0), world.playerLives(1), world.selectedBombLabel(1));
             g.putString(2, 1, fit(players, COLS - 4));
@@ -301,7 +275,6 @@ public class LanternaScreen implements GameScreen {
         plain(g, TextColor.ANSI.WHITE);
     }
 
-    /** Map Maker (B03): grid berwarna dengan kursor, isi terpilih, dan pesan. */
     @Override
     public synchronized void drawMapMaker(MapMakerView view) {
         TextGraphics g = begin();
@@ -324,7 +297,6 @@ public class LanternaScreen implements GameScreen {
                 plain(g, TextColor.ANSI.WHITE);
             }
         }
-        // Palet di kanan grid.
         int px = 47;
         bold(g, TextColor.ANSI.CYAN_BRIGHT);
         g.putString(px, top, "ISI (Q/E)");
@@ -347,7 +319,6 @@ public class LanternaScreen implements GameScreen {
         plain(g, TextColor.ANSI.WHITE);
         g.putString(2, row++, fit("Kursor: kolom " + (view.cursorX() + 1) + " baris " + (view.cursorY() + 1)
                 + "   Isi: " + view.brush() + " " + view.brushLabel(), 46));
-        // Pesan di bawah palet supaya bisa memakai lebar penuh.
         row = Math.max(row, top + view.palette().size() + 2);
         if (!view.status().isEmpty()) {
             plain(g, view.error() ? TextColor.ANSI.RED_BRIGHT : TextColor.ANSI.GREEN_BRIGHT);
@@ -381,7 +352,6 @@ public class LanternaScreen implements GameScreen {
         g.putString(2, top + logo.length + 1, "Bantu Deeper menetralkan makhluk anomali di Nangor Falls!");
     }
 
-    /** Warna setiap simbol legenda F07.2. */
     private static TextColor colorOf(char c) {
         return switch (c) {
             case '#' -> TextColor.ANSI.WHITE;

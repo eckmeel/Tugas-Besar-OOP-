@@ -9,13 +9,6 @@ import nangorblast.common.Position;
 import nangorblast.enemy.Enemy;
 import nangorblast.player.Player;
 
-/**
- * Explosion hasil satu bomb (F03).
- *
- * Player yang masuk ke area selama explosion masih aktif tetap terkena,
- * tetapi hanya sekali per explosion. Pada Local Multiplayer (B04) setiap
- * player dicatat sendiri-sendiri, jadi kedua player bisa terkena.
- */
 public class Explosion {
 
     public static final double DURATION = 0.5;
@@ -42,27 +35,19 @@ public class Explosion {
         this.destroyedBlocks = List.copyOf(destroyedBlocks);
     }
 
-    /**
-     * Kurangi sisa durasi sebanyak {@code dt} detik.
-     *
-     * @return true jika explosion sudah selesai dan boleh dihapus
-     */
     public boolean tick(double dt) {
         duration = Math.max(0, duration - dt);
         return !isActive();
     }
 
-    /** True selama explosion masih berlangsung. */
     public boolean isActive() {
         return duration > 0;
     }
 
-    /** True jika tile {@code p} termasuk area explosion. */
     public boolean covers(Position p) {
         return areaLookup.contains(p);
     }
 
-    /** Player yang sudah terkena explosion ini (diisi oleh ExplosionContext). */
     public Set<Player> getHitPlayers() {
         return hitPlayers;
     }

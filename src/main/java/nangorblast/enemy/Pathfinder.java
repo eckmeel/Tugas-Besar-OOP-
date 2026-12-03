@@ -13,19 +13,9 @@ import java.util.function.Predicate;
 import nangorblast.common.Direction;
 import nangorblast.common.Position;
 
-/** BFS sederhana di grid 4 arah (map hanya 14 x 10, jadi BFS sudah cukup). */
 public final class Pathfinder {
 
     private Pathfinder() { }
-
-    /**
-     * Jalur terpendek dari {@code from} ke {@code goal}, tidak termasuk
-     * {@code from}, termasuk {@code goal}. List kosong jika tidak ada jalur
-     * atau from == goal.
-     *
-     * @param passable tile perantara yang boleh dilewati; {@code goal}
-     *                 cukup {@link EnemyContext#isWalkable}.
-     */
     public static List<Position> path(Position from, Position goal, EnemyContext ctx,
                                       Predicate<Position> passable) {
         if (from.equals(goal)) {
@@ -56,7 +46,6 @@ public final class Pathfinder {
         return List.of();
     }
 
-    /** Arah langkah pertama menuju goal, atau kosong jika tidak terjangkau. */
     public static Optional<Direction> nextStep(Position from, Position goal, EnemyContext ctx,
                                                Predicate<Position> passable) {
         List<Position> p = path(from, goal, ctx, passable);

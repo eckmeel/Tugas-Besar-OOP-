@@ -13,18 +13,6 @@ import nangorblast.core.GameWorld;
 import nangorblast.core.TickLoop;
 import nangorblast.score.ScoreManager;
 
-/**
- * DUNIA SEMENTARA untuk mencoba Core (menu, game loop, timer, skor, pause,
- * restart, WIN/LOSE) sebelum modul Player, Bomb, Enemy, dan Map digabung.
- *
- * Aturan di sini disederhanakan dan BUKAN aturan permainan sebenarnya:
- * - musuh diam di tempat dan langsung kalah jika player menabraknya,
- * - bomb belum ada; tombol pilih bomb hanya mengubah tulisan di layar,
- * - Switch (S) membuka/menutup semua Gate, Water (W) bisa dilewati.
- *
- * Saat integrasi, kelas ini diganti oleh kelas yang menggabungkan modul
- * semua anggota dan meng-implement {@link GameWorld}.
- */
 public class DemoWorld implements GameWorld {
 
     private static final String[] LAYOUT = {
@@ -132,12 +120,10 @@ public class DemoWorld implements GameWorld {
 
     @Override
     public void update(double dt) {
-        // Di dunia sebenarnya: fuse bomb, explosion, dan mekanisme map diperbarui di sini.
     }
 
     @Override
     public List<TickLoop> backgroundLoops() {
-        // Di dunia sebenarnya: Enemy Loop milik modul Enemy dikembalikan di sini.
         return List.of();
     }
 

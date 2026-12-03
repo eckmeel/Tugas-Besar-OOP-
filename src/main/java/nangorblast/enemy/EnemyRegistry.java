@@ -8,13 +8,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import nangorblast.common.Position;
 
-/**
- * Koleksi enemy yang aman diakses beberapa thread (Generics + Collections).
- * CopyOnWriteArrayList dipilih karena iterasi (tiap tick & render) jauh lebih
- * sering dibanding penambahan / penghapusan enemy.
- *
- * @param <T> jenis enemy yang disimpan
- */
 public class EnemyRegistry<T extends Enemy> implements Iterable<T> {
 
     private final List<T> items = new CopyOnWriteArrayList<>();
@@ -43,7 +36,6 @@ public class EnemyRegistry<T extends Enemy> implements Iterable<T> {
         return items.stream().filter(Enemy::isActive).toList();
     }
 
-    /** Ambil enemy aktif dengan tipe tertentu, misal {@code ofType(Boss.class)}. */
     public <U extends T> List<U> ofType(Class<U> type) {
         return items.stream()
                 .filter(Enemy::isActive)

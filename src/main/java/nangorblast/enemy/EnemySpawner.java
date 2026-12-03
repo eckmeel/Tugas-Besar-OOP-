@@ -7,42 +7,14 @@ import nangorblast.common.Direction;
 import nangorblast.common.Position;
 import nangorblast.enemy.exception.EnemySpawnException;
 
-/**
- * Membuat seluruh enemy dari layout map (simbol legenda F07.2):
- * setiap 'E' menjadi satu Normal Enemy dan 'B' menjadi Boss sesuai tipe map.
- *
- * Normal Enemy dibuat bergantian PATROL dan CHASE (3 patrol + 2 chase).
- * Jalur patrol dibuat otomatis: bolak-balik di sepanjang lorong lurus
- * terpanjang (maksimal {@value #PATROL_REACH} tile ke tiap arah) di sekitar
- * titik spawn.
- *
- * Contoh pemakaian saat integrasi:
- * <pre>
- *   EnemyController enemies = new EnemyController(map);
- *   EnemySpawner.spawnInto(enemies, map.layoutLines(), BossType.LEVIATHAN);
- * </pre>
- */
 public final class EnemySpawner {
-
-    /** Jumlah Normal Enemy wajib per map (F00.3). */
     public static final int NORMAL_ENEMY_COUNT = 5;
-    /** Jumlah titik spawn boss wajib per map (F00.3). */
     public static final int BOSS_COUNT = 1;
-    /** Jangkauan jalur patrol dari titik spawn ke tiap arah. */
     public static final int PATROL_REACH = 3;
-
-    /** Tile yang tidak bisa dilalui enemy pada layout awal. */
     private static final String BLOCKING = "#DRG";
 
     private EnemySpawner() { }
 
-    /**
-     * Buat seluruh enemy dari layout lalu daftarkan ke controller.
-     *
-     * @return daftar enemy yang berhasil didaftarkan
-     * @throws EnemySpawnException jika jumlah 'E'/'B' tidak sesuai spesifikasi
-     *                             atau ada titik spawn yang tidak valid
-     */
     public static List<Enemy> spawnInto(EnemyController controller, List<String> layout, BossType bossType)
             throws EnemySpawnException {
         List<Enemy> enemies = create(layout, bossType);
@@ -52,7 +24,6 @@ public final class EnemySpawner {
         return enemies;
     }
 
-    /** Buat enemy dari layout tanpa mendaftarkannya. */
     public static List<Enemy> create(List<String> layout, BossType bossType) throws EnemySpawnException {
         List<Position> normals = find(layout, 'E');
         List<Position> bosses = find(layout, 'B');
@@ -75,10 +46,6 @@ public final class EnemySpawner {
         return out;
     }
 
-    /**
-     * Jalur patrol bolak-balik di lorong lurus terpanjang (horizontal atau
-     * vertikal) yang melewati {@code spawn}.
-     */
     static List<Position> patrolPath(List<String> layout, Position spawn) {
         Position left = reach(layout, spawn, Direction.LEFT);
         Position right = reach(layout, spawn, Direction.RIGHT);

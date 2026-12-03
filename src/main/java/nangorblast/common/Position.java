@@ -1,11 +1,5 @@
 package nangorblast.common;
 
-/**
- * Posisi pada grid map. x = kolom, y = baris, keduanya 0-based
- * (kolom 1 / baris 1 pada layout spesifikasi = x 0 / y 0).
- *
- * Dipakai bersama oleh semua fitur. Jangan bikin kelas Position lain.
- */
 public record Position(int x, int y) {
 
     public Position translate(Direction d) {

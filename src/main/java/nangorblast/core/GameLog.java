@@ -12,13 +12,6 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
-/**
- * Logging terstruktur ke file {@code logs/nangorblast.log}.
- *
- * Log tidak ditulis ke terminal karena terminal dipakai untuk menggambar
- * permainan. Setiap baris mencantumkan nama thread (main, input, game-loop,
- * enemy-loop, ...) supaya mudah melacak masalah concurrency.
- */
 public final class GameLog {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");

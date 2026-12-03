@@ -5,10 +5,6 @@ import java.util.List;
 import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 
-/**
- * Mantis - Jump Slam: melompat ke posisi player (saat Warning dimulai) lalu
- * menghantam area 3x3 (fase 2: 5x5) berpusat di titik pendaratan.
- */
 public class JumpSlamAttack implements AttackPattern {
 
     @Override

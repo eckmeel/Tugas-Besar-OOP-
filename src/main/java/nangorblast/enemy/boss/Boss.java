@@ -14,14 +14,6 @@ import nangorblast.enemy.DamageSource;
 import nangorblast.enemy.Enemy;
 import nangorblast.enemy.EnemyContext;
 
-/**
- * Boss Enemy (F05.3). Menjalankan siklus IDLE -> WARNING (1 dtk) ->
- * ATTACKING (durasi pola) -> COOLDOWN (5 dtk) secara real-time.
- *
- * Subclass cukup menyediakan daftar pola serangan per fase lewat
- * {@link #patternsForPhase(int)} (Open/Closed Principle: menambah boss baru
- * tidak perlu mengubah kelas ini).
- */
 public abstract class Boss extends Enemy {
 
     public static final double WARNING_TIME = 1.0;
@@ -52,10 +44,8 @@ public abstract class Boss extends Enemy {
         this.maxHealth = maxHealth;
     }
 
-    /** Pola serangan yang tersedia pada fase tertentu. */
     protected abstract List<AttackPattern> patternsForPhase(int phase);
 
-    /** Health saat boss masuk fase 2 (default setengah health maksimum). */
     protected int phaseTwoThreshold() {
         return maxHealth / 2;
     }
@@ -64,8 +54,6 @@ public abstract class Boss extends Enemy {
     public char symbol() {
         return 'B';
     }
-
-    // ================= siklus serangan =================
 
     @Override
     protected void tick(double dt, EnemyContext ctx) {
@@ -112,12 +100,11 @@ public abstract class Boss extends Enemy {
                 candidates.add(p);
             }
         }
-        // Serangan yang sama tidak dipilih 2x berturut-turut jika masih ada pilihan lain.
         if (candidates.size() > 1) {
             candidates.remove(lastPattern);
         }
         if (candidates.isEmpty()) {
-            return; // tetap IDLE, coba lagi tick berikutnya
+            return;
         }
         AttackPattern chosen = candidates.get(ctx.random().nextInt(candidates.size()));
         beginWarning(chosen, ctx);
@@ -162,12 +149,10 @@ public abstract class Boss extends Enemy {
         LOG.log(Level.DEBUG, "{0} cooldown, vulnerable={1}", bossName, vulnerable);
     }
 
-    /** Langsung lakukan serangan ini setelah serangan sekarang selesai (tanpa cooldown). */
     protected void queueAttack(AttackPattern pattern) {
         this.queuedPattern = pattern;
     }
 
-    // ================= damage & fase =================
 
     @Override
     protected boolean canBeDamaged() {
@@ -187,13 +172,10 @@ public abstract class Boss extends Enemy {
         }
     }
 
-    // ================= helper untuk pattern =================
-
     void faceTowards(Position target) {
         direction = Direction.towards(position, target, direction);
     }
 
-    /** Pindah ke tile {@code p} jika tile valid untuk boss. */
     boolean tryMoveTo(Position p, EnemyContext ctx) {
         if (p.equals(position)) {
             return true;
@@ -206,12 +188,10 @@ public abstract class Boss extends Enemy {
         return false;
     }
 
-    /** Antrekan enemy baru (misal Hatchling) untuk ditambahkan controller. */
     protected void summon(Enemy minion) {
         pendingSpawns.add(minion);
     }
 
-    /** Diambil oleh {@code EnemyController} setiap tick. */
     public List<Enemy> drainSpawns() {
         List<Enemy> out = new ArrayList<>();
         Enemy e;
@@ -234,15 +214,11 @@ public abstract class Boss extends Enemy {
         pendingSpawns.clear();
     }
 
-    // ================= getters (untuk render & test) =================
-
-    /** Tile yang perlu dicetak '!' (hanya saat WARNING). */
     public Set<Position> warningTiles() {
         AttackPlan p = currentPlan;
         return state == BossState.WARNING && p != null ? p.warningTiles() : Set.of();
     }
 
-    /** Tile serangan yang sedang aktif (hanya saat ATTACKING). */
     public Set<Position> attackTiles() {
         AttackPlan p = currentPlan;
         return state == BossState.ATTACKING && p != null ? p.hitTiles() : Set.of();
@@ -260,7 +236,6 @@ public abstract class Boss extends Enemy {
 
     public double getAttackCooldown() { return attackCooldown; }
 
-    /** Pola serangan yang sedang berjalan (WARNING/ATTACKING), atau null. */
     public AttackPattern getAttackPattern() {
         AttackPlan p = currentPlan;
         return p == null ? null : p.pattern();

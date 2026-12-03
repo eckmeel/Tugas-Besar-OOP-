@@ -9,17 +9,8 @@ import java.util.Optional;
 import nangorblast.core.GameCommand;
 import nangorblast.core.PlayerCommand;
 
-/**
- * Pemetaan tombol keyboard ke perintah pemain (F01.2.3, F02.3).
- * Kalau mau mengganti tombol, cukup ubah di sini.
- *
- * Mode satu pemain: WASD dan panah sama-sama menggerakkan Player 1.
- * Mode Local Multiplayer (B04): setiap pemain punya tombol sendiri yang tidak
- * bertabrakan, sehingga keduanya bisa menekan tombol bersamaan.
- */
 public class KeyBindings {
 
-    /** Ringkasan kontrol co-op untuk ditampilkan di layar. */
     public static final List<String> COOP_HELP = List.of(
             "P1: WASD gerak, B/Spasi bomb, N/E/R pilih bomb, Q detonate",
             "P2: panah/IJKL gerak, O/Enter bomb, 7/8/9 pilih bomb, U detonate");
@@ -27,12 +18,10 @@ public class KeyBindings {
     private final Map<Character, PlayerCommand> characters = new HashMap<>();
     private final Map<Key.Kind, PlayerCommand> specials = new EnumMap<>(Key.Kind.class);
 
-    /** Tombol untuk satu pemain. */
     public KeyBindings() {
         this(1);
     }
 
-    /** @param players 1 atau 2 (B04) */
     public KeyBindings(int players) {
         character(0, 'w', GameCommand.MOVE_UP);
         character(0, 'a', GameCommand.MOVE_LEFT);
@@ -73,7 +62,6 @@ public class KeyBindings {
         specials.put(kind, new PlayerCommand(player, command));
     }
 
-    /** Perintah milik pemain mana pun untuk tombol tersebut. */
     public Optional<PlayerCommand> actionFor(Key key) {
         if (key.kind() == Key.Kind.CHARACTER) {
             return Optional.ofNullable(characters.get(key.character()));
@@ -81,12 +69,10 @@ public class KeyBindings {
         return Optional.ofNullable(specials.get(key.kind()));
     }
 
-    /** Perintah Player 1 saja (dipertahankan untuk kode lama). */
     public Optional<GameCommand> commandFor(Key key) {
         return actionFor(key).filter(a -> a.player() == 0).map(PlayerCommand::command);
     }
 
-    /** Tombol untuk menjeda permainan: P atau Esc. */
     public boolean isPause(Key key) {
         return key.is('p') || key.kind() == Key.Kind.ESCAPE;
     }

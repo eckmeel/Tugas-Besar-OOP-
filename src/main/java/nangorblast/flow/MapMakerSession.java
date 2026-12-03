@@ -12,14 +12,6 @@ import nangorblast.map.editor.MapEditor;
 import nangorblast.map.exception.MapLoadException;
 import nangorblast.map.validation.ValidationReport;
 
-/**
- * Layar Map Maker (bonus B03): membaca tombol, mengubah {@link MapEditor},
- * lalu menggambar ulang lewat {@link GameScreen#drawMapMaker}. Bagian
- * Controller pada MVC; berjalan di thread main seperti menu utama.
- *
- * Map yang disimpan baru bisa dimainkan jika lolos validasi F00.3 yang sama
- * dengan map bawaan (dicek ulang saat permainan dimulai).
- */
 public class MapMakerSession {
 
     private static final Logger LOG = Logger.getLogger(MapMakerSession.class.getName());
@@ -38,11 +30,6 @@ public class MapMakerSession {
         this.file = file;
     }
 
-    /**
-     * Jalankan editor sampai pemain kembali ke menu.
-     *
-     * @return false jika jendela ditutup sehingga program harus berhenti
-     */
     public boolean run() {
         info("Pilih isi dengan Q/E, pasang dengan Spasi. Simpan ke " + file + " dengan K.");
         while (true) {
@@ -58,7 +45,6 @@ public class MapMakerSession {
         }
     }
 
-    /** Proses satu tombol. Package-private supaya bisa dites tanpa layar. */
     void handle(Key key) {
         switch (key.kind()) {
             case ARROW_UP -> editor.moveCursor(Direction.UP);

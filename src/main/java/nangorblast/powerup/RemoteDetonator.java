@@ -3,7 +3,6 @@ package nangorblast.powerup;
 import nangorblast.common.Position;
 import nangorblast.player.Player;
 
-/** Remote Detonator: bisa menggunakan Remote Bomb. */
 public class RemoteDetonator extends PowerUp {
 
     public RemoteDetonator(Position position) {

@@ -14,9 +14,6 @@ public abstract class PowerUp {
         this.position = Objects.requireNonNull(position);
     }
 
-    /**
-     * @return false jika Power-Up sudah diambil sebelumnya
-     */
     public synchronized boolean collect(Player player) {
         if (!active) {
             return false;

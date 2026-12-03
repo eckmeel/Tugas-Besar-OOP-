@@ -8,9 +8,6 @@ import nangorblast.bomb.Bomb;
 import nangorblast.common.Direction;
 import nangorblast.common.Position;
 
-/**
- * Menghitung area explosion dari sebuah bomb (F03)
- */
 public class ExplosionResolver {
 
     public Explosion resolve(Bomb bomb, ExplosionContext ctx) {

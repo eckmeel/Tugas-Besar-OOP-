@@ -22,20 +22,6 @@ import nangorblast.flow.menu.PauseChoice;
 import nangorblast.map.editor.MapEditor;
 import nangorblast.score.HighScoreTable;
 
-/**
- * Alur besar program (F09.1): menu utama, How to Play, sesi permainan, Exit,
- * ditambah Local Multiplayer (B04) dan Map Maker (B03).
- *
- * Setiap sesi permainan membuat {@link GameWorld} dan {@link GameManager}
- * baru dari {@link GameSetup} yang dipilih (jumlah pemain dan file map),
- * sehingga map buatan Map Maker langsung terbaca dan divalidasi ulang.
- *
- * Thread yang terlibat:
- * - main      : menu utama, Map Maker, menunggu sesi permainan selesai
- * - input     : membaca keyboard selama permainan
- * - game-loop : menjalankan Game Process dan menggambar map
- * - loop lain dari GameWorld, misalnya enemy-loop
- */
 public class GameApp {
 
     private static final Logger LOG = Logger.getLogger(GameApp.class.getName());
@@ -47,12 +33,6 @@ public class GameApp {
     private final Menu<MainMenuChoice> mainMenu = MainMenuChoice.createMenu();
     private final Menu<PauseChoice> pauseMenu = PauseChoice.createMenu();
     private final HighScoreTable highScores = new HighScoreTable(HighScoreTable.DEFAULT_FILE);
-
-    /**
-     * @param worldFactory membuat dunia permainan untuk satu sesi
-     * @param defaultMap   file map bawaan
-     * @param editor       model Map Maker; map buatannya disimpan di {@link MapEditor#CUSTOM_MAP}
-     */
     public GameApp(Function<GameSetup, GameWorld> worldFactory, Path defaultMap, MapEditor editor,
                    GameScreen screen) {
         this.worldFactory = worldFactory;
@@ -98,17 +78,11 @@ public class GameApp {
         }
     }
 
-    /** @return false jika jendela ditutup */
     private boolean showText(String title, List<String> lines) {
         screen.drawText(title, lines);
         return !screen.readKey().isClosed();
     }
 
-    /**
-     * Pilih map lalu mainkan satu sesi.
-     *
-     * @return false jika jendela ditutup sehingga program harus berhenti
-     */
     private boolean startSession(int players) {
         Optional<Difficulty> difficulty;
         Optional<Path> map;
@@ -145,11 +119,6 @@ public class GameApp {
         return playSession(new GameSetup(players, map.get(), difficulty.get()));
     }
 
-    /**
-     * Jika ada map buatan Map Maker, tanyakan map mana yang dimainkan.
-     *
-     * @return kosong jika pemain membatalkan (Esc)
-     */
     private Optional<Path> chooseMap(Difficulty difficulty) throws WindowClosedException {
         Path builtIn = difficulty.mapPath();
         if (!Files.exists(MapEditor.CUSTOM_MAP)) {
@@ -176,11 +145,6 @@ public class GameApp {
         }
     }
 
-    /**
-     * Jalankan satu sesi permainan sampai pemain kembali ke menu.
-     *
-     * @return false jika jendela ditutup sehingga program harus berhenti
-     */
     private Optional<Difficulty> chooseDifficulty(int players) throws WindowClosedException {
         Menu<DifficultyChoice> difficultyMenu = DifficultyChoice.createMenu(
                 d -> highScores.best(new GameSetup(players, d.mapPath(), d).scoreKey()));
@@ -248,7 +212,6 @@ public class GameApp {
         return input.isRetryRequested() ? SessionEnd.RETRY : SessionEnd.MENU;
     }
 
-    /** Jendela ditutup saat menunggu pilihan. */
     private static final class WindowClosedException extends Exception {
         private static final long serialVersionUID = 1L;
     }

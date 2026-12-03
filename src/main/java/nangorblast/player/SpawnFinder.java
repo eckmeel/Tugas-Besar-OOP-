@@ -10,19 +10,10 @@ import java.util.function.Predicate;
 import nangorblast.common.Direction;
 import nangorblast.common.Position;
 
-/**
- * Mencari tile untuk respawn player (F01.2.4). Jika titik spawn sedang
- * ditempati, cari tile kosong terdekat yang dapat dilalui dengan BFS.
- */
 public final class SpawnFinder {
 
     private SpawnFinder() { }
 
-    /**
-     * Cari tile kosong terdekat dari titik spawn.
-     *
-     * @return tile kosong terdekat dari spawn, atau kosong jika tidak ada
-     */
     public static Optional<Position> nearestFree(Position spawn,
                                                  Predicate<Position> walkable,
                                                  Predicate<Position> occupied) {

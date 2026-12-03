@@ -9,18 +9,6 @@ import java.util.Objects;
 
 import nangorblast.common.Position;
 
-/**
- * Hasil baca layout map sebelum divalidasi dan sebelum menjadi {@link GameMap}.
- *
- * Isinya dipisah menjadi dua bagian:
- * - terrain: simbol lantai dan block per baris ('P', 'E', 'B', dan Power-Up
- *   sudah diganti '.')
- * - titik spawn Player, Normal Enemy, Boss, dan Power-Up awal.
- *
- * Pemisahan ini membuat validator (F00.3) bisa memeriksa spawn secara nyata,
- * misalnya spawn yang menimpa block atau dua spawn di tile yang sama.
- * Objek ini immutable.
- */
 public final class MapBlueprint {
 
     private final MapTheme theme;
@@ -41,10 +29,6 @@ public final class MapBlueprint {
         this.powerUps = Collections.unmodifiableMap(new LinkedHashMap<>(powerUps));
     }
 
-    /**
-     * Pisahkan layout mentah (simbol legenda F07.2) menjadi terrain dan titik
-     * spawn. Tidak melempar exception; kesalahan dilaporkan oleh validator.
-     */
     public static MapBlueprint fromLayout(List<String> rows, MapTheme theme) {
         List<String> terrain = new ArrayList<>();
         List<Position> players = new ArrayList<>();
@@ -78,7 +62,6 @@ public final class MapBlueprint {
         return new MapBlueprint(theme, terrain, players, enemies, bosses, powerUps);
     }
 
-    /** Simbol terrain di posisi tersebut, atau '\0' jika di luar layout. */
     public char terrainAt(Position p) {
         if (p.y() < 0 || p.y() >= terrain.size()) {
             return '\0';
@@ -87,7 +70,6 @@ public final class MapBlueprint {
         return p.x() >= 0 && p.x() < row.length() ? row.charAt(p.x()) : '\0';
     }
 
-    /** Semua posisi terrain dengan simbol tertentu, urut baris lalu kolom. */
     public List<Position> positionsOf(char symbol) {
         List<Position> out = new ArrayList<>();
         for (int y = 0; y < terrain.size(); y++) {
@@ -101,10 +83,6 @@ public final class MapBlueprint {
         return out;
     }
 
-    /**
-     * Layout lengkap dengan 'P', 'E', 'B', dan Power-Up ditaruh kembali.
-     * Format ini yang diterima {@code EnemySpawner.spawnInto(...)} milik F05.
-     */
     public List<String> layoutLines() {
         List<char[]> rows = new ArrayList<>();
         for (String row : terrain) {
@@ -123,12 +101,10 @@ public final class MapBlueprint {
         }
     }
 
-    /** Jumlah baris layout. */
     public int height() {
         return terrain.size();
     }
 
-    /** Panjang baris ke-{@code y}. */
     public int rowLength(int y) {
         return terrain.get(y).length();
     }
@@ -153,7 +129,6 @@ public final class MapBlueprint {
         return bossSpawns;
     }
 
-    /** Power-Up yang ditaruh langsung di layout (F06: "ditempatkan pada lokasi tertentu"). */
     public Map<Position, Character> powerUps() {
         return powerUps;
     }

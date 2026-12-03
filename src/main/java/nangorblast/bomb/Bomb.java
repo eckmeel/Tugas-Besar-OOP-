@@ -8,29 +8,14 @@ import nangorblast.common.Position;
 import nangorblast.enemy.DamageSource;
 import nangorblast.player.Player;
 
-/**
- * Bomb yang sedang terpasang di map (F02).
- *
- * Alur hidup bomb: dipasang, fuse berkurang lewat {@link #tick(double)},
- * lalu meledak saat fuse habis atau saat {@link #trigger()} dipanggil
- * (DETONATE atau terkena ledakan bomb lain). {@link #explode()} memastikan
- * satu bomb hanya menghasilkan satu explosion.
- *
- * Bonus B02 Bomb Kick: bomb yang ditendang meluncur satu arah dengan
- * kecepatan {@link #KICK_SPEED} tile per detik sampai tile berikutnya
- * terhalang. Selama meluncur, fuse tetap berjalan seperti biasa.
-
- */
 public abstract class Bomb {
 
-    /** Kecepatan bomb yang ditendang, dalam tile per detik (B02). */
     public static final double KICK_SPEED = 8.0;
 
     protected final Player owner;
     protected final int blastRange;
     protected double fuseTime;
 
-    /** Volatile karena dibaca thread enemy-loop, diubah thread game-loop saat meluncur. */
     private volatile Position position;
     private volatile Direction slideDirection;
     private double slideProgress;
@@ -44,11 +29,6 @@ public abstract class Bomb {
         this.fuseTime = fuseTime;
     }
 
-    /**
-     * Kurangi fuse sebanyak {@code dt} detik.
-     *
-     * @return true jika bomb siap meledak
-     */
     public boolean tick(double dt) {
         if (!active) {
             return false;
@@ -57,7 +37,6 @@ public abstract class Bomb {
         return isReadyToExplode();
     }
 
-    /** trigger bomb agar meledak sekarang (DETONATE atau rantai ledakan). */
     public void trigger() {
         if (active) {
             triggered = true;
@@ -72,12 +51,6 @@ public abstract class Bomb {
         return active && (triggered || fuseTime <= 0);
     }
 
-    /**
-     * Tandai bomb sudah meledak. Hanya berhasil satu kali, sehingga bomb
-     * yang terkena dua ledakan sekaligus tetap menghasilkan satu explosion.
-     *
-     * @return true jika pemanggil ini yang meledakkan bomb
-     */
     public boolean explode() {
         if (!active) {
             return false;
@@ -86,11 +59,6 @@ public abstract class Bomb {
         return true;
     }
 
-    // ------------------------------------------------------------------
-    // B02 Bomb Kick
-    // ------------------------------------------------------------------
-
-    /** Mulai meluncur ke arah {@code d}. Bomb yang sudah meledak tidak bisa ditendang. */
     public void kick(Direction d) {
         if (active) {
             slideDirection = Objects.requireNonNull(d);
@@ -98,14 +66,6 @@ public abstract class Bomb {
         }
     }
 
-    /**
-     * Gerakkan bomb yang sedang meluncur sesuai waktu {@code dt}. Bomb
-     * berhenti di tile terakhir yang bisa dimasuki jika tile berikutnya
-     * terhalang (block, Gate CLOSED, batas map, bomb lain, enemy, atau player).
-     *
-     * @param canEnter true jika bomb boleh masuk ke tile tersebut
-     * @return true jika posisi bomb berubah
-     */
     public boolean slide(double dt, Predicate<Position> canEnter) {
         if (!active || slideDirection == null) {
             return false;
@@ -125,7 +85,6 @@ public abstract class Bomb {
         return moved;
     }
 
-    /** Hentikan luncuran. */
     public void stop() {
         slideDirection = null;
         slideProgress = 0;
@@ -141,7 +100,6 @@ public abstract class Bomb {
 
     public abstract BombType getType();
 
-    /** Sumber damage untuk EnemyController#damageAt(...). */
     public DamageSource getDamageSource() {
         return getType().damageSource();
     }

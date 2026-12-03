@@ -14,14 +14,6 @@ import nangorblast.map.editor.MapEditor;
 import nangorblast.map.exception.MapLoadException;
 import nangorblast.world.NangorWorld;
 
-/**
- * Entry point Nangor Blast.
- *
- * Argumen opsional:
- *   --gui      tampilan GUI Java Swing (bonus B01)
- *   --window   selalu buka jendela terminal Lanterna
- *   --terminal selalu pakai terminal tempat program dijalankan
- */
 public final class Main {
 
     private Main() { }
@@ -39,7 +31,6 @@ public final class Main {
         try {
             editor.loadDefault();
         } catch (MapLoadException e) {
-            // Editor tetap bisa dipakai dari map kosong.
             System.err.println(e.getMessage());
         }
         new GameApp(setup -> new NangorWorld(theme, setup), theme.layoutPath(), editor, screen).run();

@@ -2,10 +2,6 @@ package nangorblast.core;
 
 import java.util.Objects;
 
-/**
- * Perintah dari salah satu pemain. {@code player} 0 = Player 1, 1 = Player 2
- * (bonus B04 Local Multiplayer). Pada mode satu pemain selalu 0.
- */
 public record PlayerCommand(int player, GameCommand command) {
 
     public PlayerCommand {

@@ -9,11 +9,6 @@ import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 import nangorblast.enemy.Pathfinder;
 
-/**
- * Mantis - Wall Crawl: berpindah cepat menyusuri jalur dekat dinding arena.
- * Tidak memberi damage selama pindah (hanya kontak). Fase 2: setelah sampai,
- * Mantis langsung melakukan Scythe Swipe ke arah player.
- */
 public class WallCrawlAttack implements AttackPattern {
 
     private static final int MIN_DISTANCE = 3;

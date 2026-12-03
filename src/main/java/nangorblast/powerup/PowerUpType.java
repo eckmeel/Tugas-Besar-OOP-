@@ -4,7 +4,6 @@ import java.util.Optional;
 
 import nangorblast.block.HiddenItem;
 
-/** Jenis Power-Up (F06.2) */
 public enum PowerUpType implements HiddenItem {
     BOMB_UP('+', "Bomb Up"),
     FIRE_UP('f', "Fire Up"),

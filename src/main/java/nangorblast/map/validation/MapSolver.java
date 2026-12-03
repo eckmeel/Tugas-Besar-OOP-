@@ -20,45 +20,12 @@ import nangorblast.map.GameMap;
 import nangorblast.map.MapBlueprint;
 import nangorblast.map.TileType;
 
-/**
- * Mensimulasikan apakah Player benar-benar bisa menyelesaikan map
- * (F00.3 poin 5-6), dengan memperhitungkan block dan mekanisme Blue Resort.
- *
- * Model pencarian:
- * 1. Keadaan (state) = posisi Player + kondisi Gate (terbuka/tertutup).
- *    BFS dilakukan di ruang state, sehingga efek Switch ikut dihitung:
- *    masuk ke Switch membalik kondisi Gate, Gate CLOSED tidak bisa dilewati.
- * 2. '#' tidak pernah bisa dilewati. 'D' dan 'R' bisa dilewati setelah
- *    dihancurkan, tetapi HANYA jika ada cara nyata menghancurkannya:
- *    - ada tile terjangkau yang segaris dengan block dan berada dalam
- *      jangkauan ledakan, tanpa penghalang ledakan di antaranya;
- *    - Player masih bisa lari ke tile aman (di luar area ledakan bombnya
- *      sendiri) sebelum fuse habis.
- *    'D' bisa dihancurkan Normal Bomb (jangkauan awal 1, fuse 3 dtk) atau
- *    Pumped Bomb. 'R' hanya oleh Pumped Bomb (jangkauan awal 1+2 = 3,
- *    fuse 4,5 dtk), sesuai F02.2 dan F04.2.
- * 3. Langkah 1-2 diulang sampai tidak ada block baru yang bisa dihancurkan
- *    (area terjangkau hanya bisa bertambah, jadi pasti berhenti).
- *
- * Asumsi (dijelaskan juga di dokumentasi):
- * - Kecepatan Player minimal {@value #ASSUMED_TILES_PER_SECOND} tile/detik
- *   di lantai biasa dan setengahnya di Water Tile. Nilai ini sengaja kecil
- *   (konservatif) karena kecepatan sebenarnya milik modul Player.
- * - Enemy tidak dianggap penghalang permanen karena bisa dikalahkan.
- * - Jalur kabur dari bomb tidak boleh melewati Switch, supaya kondisi Gate
- *   tidak berubah di tengah hitungan. Ini membuat solver lebih ketat:
- *   jika solver bilang bisa, pasti bisa (tidak ada false positive).
- * - Power-Up (Fire Up, Remote) tidak diandalkan karena kemunculannya acak.
- */
 public final class MapSolver {
-
-    /** Kecepatan Player yang diasumsikan untuk menghitung kabur dari bomb dan perkiraan waktu. */
     public static final double ASSUMED_TILES_PER_SECOND = 1.0;
 
     private static final int W = GameMap.WIDTH;
     private static final int H = GameMap.HEIGHT;
 
-    /** Cara menghancurkan block yang tersedia sejak awal permainan. */
     private enum BombOption {
         NORMAL(1, 3.0, BlastPower.STANDARD),
         PUMPED(3, 4.5, BlastPower.PIERCING);
@@ -78,7 +45,6 @@ public final class MapSolver {
     private final boolean[][] broken = new boolean[H][W];
     private final Position start;
 
-    /** @param blueprint map yang sudah lolos aturan dimensi, simbol, dan jumlah */
     public MapSolver(MapBlueprint blueprint) {
         for (int y = 0; y < H; y++) {
             for (int x = 0; x < W; x++) {
@@ -88,12 +54,6 @@ public final class MapSolver {
         this.start = blueprint.playerSpawns().get(0);
     }
 
-    /**
-     * Jalankan simulasi.
-     *
-     * @param targets posisi yang harus dikunjungi (Enemy dan Boss), lalu
-     *                {@code exit} dikunjungi terakhir untuk perkiraan waktu
-     */
     public SolveResult solve(List<Position> targets, Position exit) {
         List<Position> brokenOrder = new ArrayList<>();
         double fuseWait = 0;
@@ -132,10 +92,6 @@ public final class MapSolver {
         return new SolveResult(reachable, brokenOrder, estimate);
     }
 
-    // ------------------------------------------------------------------
-    // Aturan tile
-    // ------------------------------------------------------------------
-
     private static boolean inBounds(int x, int y) {
         return x >= 0 && y >= 0 && x < W && y < H;
     }
@@ -144,7 +100,6 @@ public final class MapSolver {
         return BlockFactory.isBlockSymbol(cells[y][x]) && !broken[y][x];
     }
 
-    /** Terrain di tile; block yang sudah hancur menjadi FLOOR; null jika block utuh. */
     private TileType tile(int x, int y) {
         if (BlockFactory.isBlockSymbol(cells[y][x])) {
             return broken[y][x] ? TileType.FLOOR : null;
@@ -181,10 +136,6 @@ public final class MapSolver {
         return 1.0 / (ASSUMED_TILES_PER_SECOND * mult);
     }
 
-    // ------------------------------------------------------------------
-    // Ruang state: index = (y * W + x) * 2 + (gate terbuka ? 1 : 0)
-    // ------------------------------------------------------------------
-
     private static int state(Position p, boolean open) {
         return (p.y() * W + p.x()) * 2 + (open ? 1 : 0);
     }
@@ -198,7 +149,6 @@ public final class MapSolver {
         return state % 2 == 1;
     }
 
-    /** Gate setelah masuk ke tile {@code next}: Switch membalik kondisi Gate. */
     private boolean gatesAfterEntering(Position next, boolean open) {
         return isSwitch(next) ? !open : open;
     }
@@ -228,17 +178,6 @@ public final class MapSolver {
         return seen;
     }
 
-    // ------------------------------------------------------------------
-    // Menghancurkan block
-    // ------------------------------------------------------------------
-
-    /**
-     * Cara pertama yang berhasil menghancurkan block {@code b}, atau null.
-     *
-     * Jenis bomb yang mampu menghancurkan ditanyakan langsung ke kelas Block
-     * asli (polymorphism), jadi aturan "R hanya hancur oleh Pumped Bomb" dan
-     * "# tidak bisa hancur" tidak ditulis ulang di solver.
-     */
     private BombOption breakingOption(Position b, boolean[] reach) {
         char symbol = cells[b.y()][b.x()];
         for (BombOption option : BombOption.values()) {
@@ -271,7 +210,6 @@ public final class MapSolver {
         return false;
     }
 
-    /** Tile di antara block dan posisi bomb tidak menahan ledakan. */
     private boolean clearLine(Position b, Direction d, int dist, boolean open) {
         for (int k = 1; k < dist; k++) {
             if (stopsBlast(b.translate(d, k), open)) {
@@ -281,7 +219,6 @@ public final class MapSolver {
         return true;
     }
 
-    /** Area ledakan bomb di {@code center}: tengah + empat arah, berhenti di penghalang. */
     private Set<Position> blastArea(Position center, int range, boolean open) {
         Set<Position> area = new LinkedHashSet<>();
         area.add(center);
@@ -297,11 +234,6 @@ public final class MapSolver {
         return area;
     }
 
-    /**
-     * Setelah memasang bomb di {@code bomb}, apakah Player bisa mencapai tile
-     * di luar area ledakan sebelum fuse habis. Tile bomb tidak boleh dimasuki
-     * lagi (F01.2.5) dan Switch dihindari (lihat asumsi di javadoc kelas).
-     */
     private boolean canEscape(Position bomb, boolean open, BombOption option) {
         Set<Position> danger = blastArea(bomb, option.range, open);
         double[] best = new double[W * H];
@@ -336,16 +268,6 @@ public final class MapSolver {
         return false;
     }
 
-    // ------------------------------------------------------------------
-    // Perkiraan waktu
-    // ------------------------------------------------------------------
-
-    /**
-     * Perkiraan waktu jalan: dari spawn, kunjungi target terdekat satu per
-     * satu (greedy), lalu ke Exit. Waktu pertarungan dengan Boss tidak
-     * dihitung karena bergantung pola serangan acak; jadi angka ini batas
-     * bawah, dipakai untuk menolak map yang jelas mustahil selesai dalam 300 detik.
-     */
     private double tourSeconds(List<Position> targets, Position exit) {
         List<Position> remaining = new ArrayList<>(targets);
         int current = state(start, false);

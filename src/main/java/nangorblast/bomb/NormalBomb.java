@@ -3,7 +3,6 @@ package nangorblast.bomb;
 import nangorblast.common.Position;
 import nangorblast.player.Player;
 
-/** Bomb dasar (F02.2.1)*/
 public class NormalBomb extends Bomb {
 
     public static final double FUSE = 3.0;

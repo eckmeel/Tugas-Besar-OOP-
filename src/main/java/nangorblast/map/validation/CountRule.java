@@ -3,11 +3,6 @@ package nangorblast.map.validation;
 import nangorblast.map.MapBlueprint;
 import nangorblast.map.TileType;
 
-/**
- * F00.3 poin 2: tepat 1 spawn Player, 5 spawn Normal Enemy, 1 spawn Boss, dan
- * 1 pintu keluar. Poin 3 (setiap spawn 'E' = tepat satu Normal Enemy) dijamin
- * karena setiap 'E' tercatat sebagai satu titik spawn di {@link MapBlueprint}.
- */
 public class CountRule implements ValidationRule<MapBlueprint> {
 
     public static final int PLAYER_COUNT = 1;

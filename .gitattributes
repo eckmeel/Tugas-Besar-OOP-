@@ -1,4 +1,4 @@
-# Normalisasi line ending biar nggak konflik antara Windows / Mac / Linux
+
 * text=auto eol=lf
 
 *.bat  text eol=crlf

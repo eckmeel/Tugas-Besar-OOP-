@@ -6,12 +6,6 @@ import java.lang.System.Logger.Level;
 import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 
-/**
- * Chase Enemy (F05.2 poin 2-5).
- * PATROL ketika player di luar jarak deteksi, CHASE ketika player berada
- * dalam jarak deteksi (default 3 tile, jarak Manhattan). Saat kembali ke
- * PATROL, enemy berjalan kembali ke waypoint patrol terdekat.
- */
 public class ChaseEnemy extends NormalEnemy {
 
     public enum Mode { PATROL, CHASE }

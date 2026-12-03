@@ -37,22 +37,9 @@ import nangorblast.flow.Key;
 import nangorblast.flow.MapMakerView;
 import nangorblast.flow.menu.Menu;
 
-/**
- * Tampilan GUI (bonus B01) memakai Java Swing, sebagai implementasi lain dari
- * {@link GameScreen}. Alur permainan (GameApp, InputHandler, GameManager)
- * tidak diubah sama sekali; ini bagian View dalam pola MVC.
- *
- * Concurrency:
- * - Method draw dipanggil dari thread game-loop/input/main. Method tersebut
- *   hanya membuat {@link Scene} (snapshot immutable) lalu meminta repaint.
- * - Menggambar dilakukan Swing di thread EDT dengan membaca Scene terakhir.
- * - Tombol keyboard dan klik mouse dari EDT dimasukkan ke BlockingQueue,
- *   lalu dibaca thread input lewat {@link #readKey()} / {@link #pollKey()}.
- */
 public class SwingScreen implements GameScreen {
 
     private static final Logger LOG = Logger.getLogger(SwingScreen.class.getName());
-    /** Repaint berkala untuk animasi kecil (air, bomb, warning). */
     private static final int ANIMATION_MILLIS = 50;
 
     private final BlockingQueue<Key> keys = new LinkedBlockingQueue<>();
@@ -104,10 +91,6 @@ public class SwingScreen implements GameScreen {
         });
     }
 
-    // ------------------------------------------------------------------
-    // Input
-    // ------------------------------------------------------------------
-
     @Override
     public Key readKey() {
         try {
@@ -123,7 +106,6 @@ public class SwingScreen implements GameScreen {
         return Optional.ofNullable(keys.poll());
     }
 
-    /** Tombol gerak (WASD, panah, dan IJKL Player 2) yang boleh diulang saat ditahan. */
     static boolean isMovement(int keyCode) {
         return switch (keyCode) {
             case KeyEvent.VK_W, KeyEvent.VK_A, KeyEvent.VK_S, KeyEvent.VK_D,
@@ -132,8 +114,6 @@ public class SwingScreen implements GameScreen {
             default -> false;
         };
     }
-
-    /** Ubah KeyEvent Swing menjadi {@link Key} milik alur permainan. */
     static Optional<Key> toKey(KeyEvent e) {
         return switch (e.getKeyCode()) {
             case KeyEvent.VK_UP -> Optional.of(Key.special(Key.Kind.ARROW_UP));
@@ -149,10 +129,6 @@ public class SwingScreen implements GameScreen {
             }
         };
     }
-
-    // ------------------------------------------------------------------
-    // Gambar (dipanggil dari thread mana saja)
-    // ------------------------------------------------------------------
 
     @Override
     public void drawMenu(Menu<?> menu, String message) {
@@ -208,7 +184,6 @@ public class SwingScreen implements GameScreen {
         return new Scene.PlayScene(hud, List.copyOf(world.mapLines()));
     }
 
-    /** Ubah baris menu "1. Start Game" menjadi pilihan (tombol, teks). */
     static List<Scene.Option> options(Menu<?> menu) {
         List<Scene.Option> out = new ArrayList<>();
         for (String line : menu.lines()) {
@@ -237,22 +212,10 @@ public class SwingScreen implements GameScreen {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Panel gambar
-    // ------------------------------------------------------------------
-
-    /** Panel yang menggambar Scene terakhir dan meneruskan input ke antrean. */
     private final class Canvas extends JPanel {
 
         private static final long serialVersionUID = 1L;
-        /** Area klik dari gambar terakhir; hanya diakses di EDT. */
         private transient List<SceneRenderer.Hit> hits = List.of();
-        /**
-         * Tombol gerak yang sedang ditahan; hanya diakses di EDT. Diulang
-         * sendiri tiap {@link #ANIMATION_MILLIS} ms supaya tidak ada jeda
-         * auto-repeat keyboard (sekitar 0,5 detik) saat tombol ditahan.
-         * Kecepatan jalan tetap dibatasi oleh speed Player.
-         */
         private final transient Map<Integer, Key> held = new LinkedHashMap<>();
 
         Canvas() {
@@ -271,9 +234,7 @@ public class SwingScreen implements GameScreen {
                     if (key.isEmpty()) {
                         return;
                     }
-                    // Di luar permainan (menu, Map Maker) auto-repeat OS dipakai apa adanya.
                     if (isMovement(e.getKeyCode()) && scene instanceof Scene.PlayScene) {
-                        // Auto-repeat dari OS diabaikan; pengulangan diatur timer.
                         if (held.putIfAbsent(e.getKeyCode(), key.get()) == null) {
                             keys.offer(key.get());
                         }
@@ -325,7 +286,6 @@ public class SwingScreen implements GameScreen {
             return true;
         }
 
-        /** Kirim ulang tombol gerak yang ditahan, hanya saat layar permainan aktif. */
         void repeatHeldKeys() {
             if (!(scene instanceof Scene.PlayScene)) {
                 return;

@@ -1,9 +1,5 @@
 package nangorblast.flow;
 
-/**
- * Satu tombol yang ditekan pemain, terlepas dari library terminal yang dipakai.
- * Huruf selalu disimpan dalam huruf kecil.
- */
 public record Key(Kind kind, char character) {
 
     public enum Kind { CHARACTER, ARROW_UP, ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ENTER, ESCAPE, CLOSED, OTHER }
@@ -20,7 +16,6 @@ public record Key(Kind kind, char character) {
         return kind == Kind.CHARACTER && character == Character.toLowerCase(c);
     }
 
-    /** True jika jendela/terminal ditutup sehingga program harus berhenti. */
     public boolean isClosed() {
         return kind == Kind.CLOSED;
     }

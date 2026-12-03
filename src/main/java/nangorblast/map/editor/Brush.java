@@ -7,7 +7,6 @@ import nangorblast.map.MapSymbols;
 import nangorblast.map.MapTheme;
 import nangorblast.map.TileType;
 
-/** Isi yang bisa dipasang di Map Maker (B03), memakai simbol legenda F07.2. */
 public enum Brush {
     FLOOR(TileType.FLOOR.symbol(), "Lantai", false, false),
     WALL('#', "Indestructible Block", false, false),
@@ -37,7 +36,6 @@ public enum Brush {
         this.themeSpecific = themeSpecific;
     }
 
-    /** Brush yang boleh dipakai pada tipe map tersebut. */
     public static List<Brush> paletteFor(MapTheme theme) {
         return Arrays.stream(values())
                 .filter(b -> !b.themeSpecific || theme.allowsSpecialSymbol(b.symbol))
@@ -52,7 +50,6 @@ public enum Brush {
         return label;
     }
 
-    /** True jika map hanya boleh punya tepat satu (F00.3 poin 2). */
     public boolean isUnique() {
         return unique;
     }

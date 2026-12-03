@@ -9,14 +9,6 @@ import nangorblast.core.exception.InvalidInputException;
 import nangorblast.flow.menu.Menu;
 import nangorblast.flow.menu.PauseChoice;
 
-/**
- * Membaca keyboard selama satu sesi permainan di thread "input" (F09.3 User Input).
- *
- * Arti tombol bergantung pada state:
- * - PLAYING: tombol gerak/bomb diteruskan ke GameManager, P/Esc menjeda.
- * - PAUSED : memilih menu pause (lanjut, restart, menu utama).
- * - WIN/LOSE: Enter kembali ke menu utama.
- */
 public class InputHandler implements Runnable {
 
     private static final Logger LOG = Logger.getLogger(InputHandler.class.getName());
@@ -111,7 +103,6 @@ public class InputHandler implements Runnable {
         }
     }
 
-    /** True jika sesi berakhir karena jendela/terminal ditutup. */
     public boolean isWindowClosed() {
         return windowClosed;
     }
@@ -120,7 +111,6 @@ public class InputHandler implements Runnable {
         return retryRequested && !windowClosed;
     }
 
-    /** Dipakai jika state berubah ke MENU dari luar thread input. */
     public boolean isSessionOver() {
         return sessionOver || game.getState() == GameState.MENU;
     }

@@ -4,10 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Hasil validasi: daftar kesalahan (membuat map tidak valid) dan catatan
- * informasi (misalnya perkiraan waktu penyelesaian).
- */
 public final class ValidationReport {
 
     private final List<String> errors = new ArrayList<>();
@@ -37,7 +33,6 @@ public final class ValidationReport {
         return Collections.unmodifiableList(notes);
     }
 
-    /** Ringkasan multi-baris untuk ditampilkan ke pemain. */
     public String summary() {
         if (isValid()) {
             return "Map valid.";

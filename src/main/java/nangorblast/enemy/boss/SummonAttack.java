@@ -12,17 +12,12 @@ import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 import nangorblast.enemy.normal.Hatchling;
 
-/**
- * Mantis - Spiderling: memanggil 3 Hatchling (fase 2: 4) pada tile kosong
- * terdekat. Serangan ini tidak memberi damage langsung.
- */
 public class SummonAttack implements AttackPattern {
 
     private static final int MAX_DISTANCE = 3;
 
     private final BooleanSupplier allowed;
 
-    /** @param allowed batas agar Hatchling tidak menumpuk tanpa batas */
     public SummonAttack(BooleanSupplier allowed) {
         this.allowed = allowed;
     }

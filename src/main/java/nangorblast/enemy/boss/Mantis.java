@@ -6,10 +6,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import nangorblast.common.Position;
 import nangorblast.enemy.Enemy;
 
-/** F05.3.5 Boss White Glacier - Mantis. Rentan setelah Scythe Swipe atau Jump Slam. */
 public class Mantis extends Boss {
-
-    /** Batas Hatchling aktif sekaligus agar map tidak penuh. */
     public static final int MAX_ACTIVE_HATCHLINGS = 6;
 
     private final List<Enemy> minions = new CopyOnWriteArrayList<>();

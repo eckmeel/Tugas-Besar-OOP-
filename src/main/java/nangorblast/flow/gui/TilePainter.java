@@ -14,41 +14,19 @@ import java.awt.image.BufferedImage;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Menggambar satu tile map berdasarkan simbol legenda F07.2.
- *
- * Semua bentuk digambar dengan Java2D (tanpa file gambar), jadi tidak ada
- * aset tambahan yang perlu dibawa. Satu method per jenis simbol membuat
- * mudah mengganti tampilan satu objek tanpa menyentuh yang lain.
- */
 final class TilePainter {
 
     static final Color FLOOR = new Color(0xF0DDAE);
     static final Color FLOOR_DARK = new Color(0xE6CF99);
 
-    /** Jumlah variasi animasi untuk tile yang bergerak (air, bomb, warning, ...). */
     static final int FRAMES = 8;
-    /** Simbol yang tampilannya berubah terhadap waktu. */
     private static final String ANIMATED = "WHLBboO@*!";
-    /** Simbol yang menutupi seluruh tile, sehingga tidak perlu lantai di bawahnya. */
     private static final String FULL_TILE = "#WIH*";
     private static final int MAX_CACHE = 4000;
-
-    /**
-     * Cache gambar tile yang sudah jadi. Tile digambar sekali per ukuran
-     * piksel, lalu cukup ditempel setiap frame (jauh lebih ringan daripada
-     * menggambar ulang bentuk dan gradasinya).
-     */
     private static final Map<Long, BufferedImage> CACHE = new ConcurrentHashMap<>();
 
     private TilePainter() { }
 
-    /**
-     * Gambar tile yang sudah di-cache, berukuran {@code px} x {@code px} piksel.
-     *
-     * @param pulse nilai 0..1, dibulatkan ke salah satu dari {@link #FRAMES} frame
-     * @param alt   true untuk warna lantai yang lebih gelap (pola papan catur)
-     */
     static BufferedImage sprite(char c, int px, double pulse, boolean alt) {
         int frame = ANIMATED.indexOf(c) >= 0 ? (int) Math.round(Math.max(0, Math.min(1, pulse)) * (FRAMES - 1)) : 0;
         long key = ((((long) c * 8192 + px) * 16 + frame) * 2) + (alt ? 1 : 0);
@@ -67,13 +45,7 @@ final class TilePainter {
         }
         return img;
     }
-
-    /**
-     * Gambar langsung (tanpa cache) satu tile di (x, y) berukuran s.
-     *
-     * @param pulse nilai 0..1 yang berubah terhadap waktu, untuk efek berkedip
-     * @param alt   true untuk warna lantai yang lebih gelap
-     */
+ 
     static BufferedImage figure(char c, int px, double pulse) {
         int frame = ANIMATED.indexOf(c) >= 0 ? (int) Math.round(Math.max(0, Math.min(1, pulse)) * (FRAMES - 1)) : 0;
         long key = -((((long) c * 8192 + px) * 16 + frame) + 1);
@@ -132,10 +104,6 @@ final class TilePainter {
             default -> { }
         }
     }
-
-    // ------------------------------------------------------------------
-    // Terrain dan block
-    // ------------------------------------------------------------------
 
     static void floor(Graphics2D g, int x, int y, int s, boolean alt) {
         g.setColor(alt ? FLOOR_DARK : FLOOR);
@@ -529,7 +497,6 @@ final class TilePainter {
                 new int[] {y + m + w / 3, y + s - m, y + m + w / 3}, 3);
     }
 
-    /** Tulis teks di tengah kotak (x, y, s, s), dengan warna yang sedang aktif. */
     static void drawCentered(Graphics2D g, String text, int x, int y, int s, Font font) {
         g.setFont(font);
         FontMetrics fm = g.getFontMetrics();
