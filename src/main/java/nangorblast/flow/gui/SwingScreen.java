@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.logging.Logger;
+import java.util.stream.IntStream;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -32,6 +33,7 @@ import nangorblast.core.GameState;
 import nangorblast.core.GameWorld;
 import nangorblast.flow.GameScreen;
 import nangorblast.flow.Key;
+import nangorblast.flow.MapMakerView;
 import nangorblast.flow.menu.Menu;
 
 /**
@@ -117,11 +119,12 @@ public class SwingScreen implements GameScreen {
         return Optional.ofNullable(keys.poll());
     }
 
-    /** Tombol gerak (WASD dan panah) yang boleh diulang saat ditahan. */
+    /** Tombol gerak (WASD, panah, dan IJKL Player 2) yang boleh diulang saat ditahan. */
     static boolean isMovement(int keyCode) {
         return switch (keyCode) {
             case KeyEvent.VK_W, KeyEvent.VK_A, KeyEvent.VK_S, KeyEvent.VK_D,
-                 KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT -> true;
+                 KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT,
+                 KeyEvent.VK_I, KeyEvent.VK_J, KeyEvent.VK_K, KeyEvent.VK_L -> true;
             default -> false;
         };
     }
@@ -179,10 +182,18 @@ public class SwingScreen implements GameScreen {
         show(new Scene.GameOverScene(win, game.getScore(), game.getWinBonus(), reason));
     }
 
+    @Override
+    public void drawMapMaker(MapMakerView view) {
+        show(new Scene.EditorScene(view));
+    }
+
     static Scene.PlayScene playScene(GameManager game) {
         GameWorld world = game.getWorld();
-        Scene.Hud hud = new Scene.Hud(world.playerLives(), game.getScore(), game.getSecondsLeft(),
-                world.selectedBombLabel());
+        int players = world.playerCount();
+        Scene.Hud hud = new Scene.Hud(
+                IntStream.range(0, players).mapToObj(world::playerLives).toList(),
+                game.getScore(), game.getSecondsLeft(),
+                IntStream.range(0, players).mapToObj(world::selectedBombLabel).toList());
         return new Scene.PlayScene(hud, List.copyOf(world.mapLines()));
     }
 
@@ -248,7 +259,8 @@ public class SwingScreen implements GameScreen {
                     if (key.isEmpty()) {
                         return;
                     }
-                    if (isMovement(e.getKeyCode())) {
+                    // Di luar permainan (menu, Map Maker) auto-repeat OS dipakai apa adanya.
+                    if (isMovement(e.getKeyCode()) && scene instanceof Scene.PlayScene) {
                         // Auto-repeat dari OS diabaikan; pengulangan diatur timer.
                         if (held.putIfAbsent(e.getKeyCode(), key.get()) == null) {
                             keys.offer(key.get());

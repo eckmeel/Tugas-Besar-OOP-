@@ -13,7 +13,8 @@ import nangorblast.player.Player;
  * Explosion hasil satu bomb (F03).
  *
  * Player yang masuk ke area selama explosion masih aktif tetap terkena,
- * tetapi hanya sekali per explosion.
+ * tetapi hanya sekali per explosion. Pada Local Multiplayer (B04) setiap
+ * player dicatat sendiri-sendiri, jadi kedua player bisa terkena.
  */
 public class Explosion {
 
@@ -28,7 +29,7 @@ public class Explosion {
     private final Bomb source;
 
     private double duration = DURATION;
-    private boolean playerHit;
+    private final Set<Player> hitPlayers = new HashSet<>();
     private final Set<Enemy> hitEnemies = new HashSet<>();
 
     public Explosion(Bomb source, List<Position> area, List<Position> destroyedBlocks) {
@@ -61,13 +62,13 @@ public class Explosion {
         return areaLookup.contains(p);
     }
 
-    /** Catat bahwa player sudah terkena explosion ini. */
-    public void markPlayerHit() {
-        playerHit = true;
+    /** Player yang sudah terkena explosion ini (diisi oleh ExplosionContext). */
+    public Set<Player> getHitPlayers() {
+        return hitPlayers;
     }
 
     public boolean hasHitPlayer() {
-        return playerHit;
+        return !hitPlayers.isEmpty();
     }
 
     public Set<Enemy> getHitEnemies() {

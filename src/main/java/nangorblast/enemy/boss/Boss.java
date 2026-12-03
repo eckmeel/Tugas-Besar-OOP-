@@ -140,9 +140,8 @@ public abstract class Boss extends Enemy {
     }
 
     private void applyHit(EnemyContext ctx, AttackPlan plan) {
-        if (!plan.isPlayerHit() && plan.hitTiles().contains(ctx.playerPosition())) {
+        if (!plan.isPlayerHit() && ctx.damagePlayersAt(plan.hitTiles(), bossName + ":" + plan.pattern().name())) {
             plan.markPlayerHit();
-            ctx.damagePlayer(bossName + ":" + plan.pattern().name());
         }
     }
 

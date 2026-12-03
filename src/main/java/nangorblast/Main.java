@@ -4,14 +4,14 @@ import java.util.Arrays;
 import java.util.List;
 
 import nangorblast.core.GameLog;
-import nangorblast.core.GameManager;
-import nangorblast.core.GameWorld;
 import nangorblast.flow.GameApp;
 import nangorblast.flow.GameScreen;
 import nangorblast.flow.LanternaScreen;
 import nangorblast.flow.LanternaScreen.DisplayMode;
 import nangorblast.flow.gui.SwingScreen;
 import nangorblast.map.MapTheme;
+import nangorblast.map.editor.MapEditor;
+import nangorblast.map.exception.MapLoadException;
 import nangorblast.world.NangorWorld;
 
 /**
@@ -33,10 +33,16 @@ public final class Main {
                 : flags.contains("--terminal") ? DisplayMode.TERMINAL
                 : DisplayMode.AUTO;
 
-        GameWorld world = new NangorWorld(MapTheme.BLUE_RESORT);
-        GameManager game = new GameManager(world);
+        MapTheme theme = MapTheme.BLUE_RESORT;
         GameScreen screen = flags.contains("--gui") ? new SwingScreen() : new LanternaScreen(mode);
-        new GameApp(game, screen).run();
+        MapEditor editor = new MapEditor(theme);
+        try {
+            editor.loadDefault();
+        } catch (MapLoadException e) {
+            // Editor tetap bisa dipakai dari map kosong.
+            System.err.println(e.getMessage());
+        }
+        new GameApp(setup -> new NangorWorld(theme, setup), theme.layoutPath(), editor, screen).run();
         System.exit(0);
     }
 }

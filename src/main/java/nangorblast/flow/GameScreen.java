@@ -38,4 +38,12 @@ public interface GameScreen {
 
     /** Layar akhir WIN/LOSE beserta skor akhir (F09.4). */
     void drawGameOver(GameManager game);
+
+    /**
+     * Layar Map Maker (B03). Default: ditampilkan sebagai teks biasa, layar
+     * yang lebih kaya (GUI) boleh menggambar tile-nya sendiri.
+     */
+    default void drawMapMaker(MapMakerView view) {
+        drawText("MAP MAKER", view.asText());
+    }
 }

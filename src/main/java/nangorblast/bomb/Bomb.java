@@ -1,7 +1,9 @@
 package nangorblast.bomb;
 
 import java.util.Objects;
+import java.util.function.Predicate;
 
+import nangorblast.common.Direction;
 import nangorblast.common.Position;
 import nangorblast.enemy.DamageSource;
 import nangorblast.player.Player;
@@ -14,15 +16,24 @@ import nangorblast.player.Player;
  * (DETONATE atau terkena ledakan bomb lain). {@link #explode()} memastikan
  * satu bomb hanya menghasilkan satu explosion.
  *
+ * Bonus B02 Bomb Kick: bomb yang ditendang meluncur satu arah dengan
+ * kecepatan {@link #KICK_SPEED} tile per detik sampai tile berikutnya
+ * terhalang. Selama meluncur, fuse tetap berjalan seperti biasa.
 
  */
 public abstract class Bomb {
+
+    /** Kecepatan bomb yang ditendang, dalam tile per detik (B02). */
+    public static final double KICK_SPEED = 8.0;
 
     protected final Player owner;
     protected final int blastRange;
     protected double fuseTime;
 
-    private final Position position;
+    /** Volatile karena dibaca thread enemy-loop, diubah thread game-loop saat meluncur. */
+    private volatile Position position;
+    private volatile Direction slideDirection;
+    private double slideProgress;
     private volatile boolean active = true;
     private boolean triggered;
 
@@ -73,6 +84,55 @@ public abstract class Bomb {
         }
         active = false;
         return true;
+    }
+
+    // ------------------------------------------------------------------
+    // B02 Bomb Kick
+    // ------------------------------------------------------------------
+
+    /** Mulai meluncur ke arah {@code d}. Bomb yang sudah meledak tidak bisa ditendang. */
+    public void kick(Direction d) {
+        if (active) {
+            slideDirection = Objects.requireNonNull(d);
+            slideProgress = 0;
+        }
+    }
+
+    /**
+     * Gerakkan bomb yang sedang meluncur sesuai waktu {@code dt}. Bomb
+     * berhenti di tile terakhir yang bisa dimasuki jika tile berikutnya
+     * terhalang (block, Gate CLOSED, batas map, bomb lain, enemy, atau player).
+     *
+     * @param canEnter true jika bomb boleh masuk ke tile tersebut
+     * @return true jika posisi bomb berubah
+     */
+    public boolean slide(double dt, Predicate<Position> canEnter) {
+        if (!active || slideDirection == null) {
+            return false;
+        }
+        boolean moved = false;
+        slideProgress += dt * KICK_SPEED;
+        while (slideProgress >= 1 && slideDirection != null) {
+            slideProgress -= 1;
+            Position next = position.translate(slideDirection);
+            if (canEnter.test(next)) {
+                position = next;
+                moved = true;
+            } else {
+                stop();
+            }
+        }
+        return moved;
+    }
+
+    /** Hentikan luncuran. */
+    public void stop() {
+        slideDirection = null;
+        slideProgress = 0;
+    }
+
+    public boolean isMoving() {
+        return slideDirection != null;
     }
 
     public abstract int getBossDamage();

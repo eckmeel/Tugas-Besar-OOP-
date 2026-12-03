@@ -8,7 +8,9 @@ import java.util.Objects;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 
+import nangorblast.common.Direction;
 import nangorblast.common.Position;
 import nangorblast.explosion.Explosion;
 import nangorblast.explosion.ExplosionContext;
@@ -91,6 +93,41 @@ public class BombManager {
     }
 
     // ------------------------------------------------------------------
+    // B02 Bomb Kick
+    // ------------------------------------------------------------------
+
+    /**
+     * Tendang bomb di tile {@code at} ke arah {@code d}. Bomb hanya ditendang
+     * jika tile sesudahnya bisa dimasuki; jika tidak, bomb tetap menghalangi.
+     *
+     * @return true jika ada bomb yang mulai meluncur
+     */
+    public boolean kick(Position at, Direction d, Predicate<Position> canEnter) {
+        for (Bomb b : bombs) {
+            if (b.isActive() && b.getPosition().equals(at)) {
+                if (!canEnter.test(at.translate(d))) {
+                    return false;
+                }
+                b.kick(d);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Gerakkan semua bomb yang sedang meluncur. Bomb lain dianggap
+     * penghalang, sehingga dua bomb tidak pernah menempati tile yang sama.
+     */
+    public void moveKickedBombs(double dt, Predicate<Position> canEnter) {
+        for (Bomb b : bombs) {
+            if (b.isMoving()) {
+                b.slide(dt, p -> !isBombAt(p) && canEnter.test(p));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
     // Siklus Bomb & Map Loop (F09.3)
     // ------------------------------------------------------------------
 
@@ -139,9 +176,7 @@ public class BombManager {
 
     private void applyDamage(Explosion e, ExplosionContext ctx) {
         ctx.damageEnemies(e.getArea(), e.getSource().getDamageSource(), e.getHitEnemies());
-        if (!e.hasHitPlayer() && ctx.damagePlayerIfInside(e.getArea(), "Explosion")) {
-            e.markPlayerHit();
-        }
+        ctx.damagePlayers(e.getArea(), "Explosion", e.getHitPlayers());
     }
 
     /** Hapus semua bomb dan explosion (F00.4 Restart). */

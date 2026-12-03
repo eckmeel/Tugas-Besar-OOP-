@@ -1,5 +1,6 @@
 package nangorblast.enemy;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -51,8 +52,8 @@ public abstract class Enemy {
             return;
         }
         tick(dt, ctx);
-        if (active && position.equals(ctx.playerPosition())) {
-            ctx.damagePlayer(id + ":contact");
+        if (active) {
+            ctx.damagePlayersAt(List.of(position), id + ":contact");
         }
     }
 
