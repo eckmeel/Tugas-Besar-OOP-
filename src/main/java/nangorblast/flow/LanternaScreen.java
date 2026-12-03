@@ -291,6 +291,7 @@ public class LanternaScreen implements GameScreen {
             case 'H', 'L', '*' -> TextColor.ANSI.RED;
             case '!' -> TextColor.ANSI.YELLOW_BRIGHT;
             case '+', 'f', 's', 'r', 'h' -> TextColor.ANSI.GREEN;
+            case 'o', 'O', '@' -> TextColor.ANSI.MAGENTA;
             default -> TextColor.ANSI.WHITE;
         };
     }

@@ -6,10 +6,11 @@ import java.util.List;
 import nangorblast.core.GameLog;
 import nangorblast.core.GameManager;
 import nangorblast.core.GameWorld;
-import nangorblast.demo.DemoWorld;
 import nangorblast.flow.GameApp;
 import nangorblast.flow.LanternaScreen;
 import nangorblast.flow.LanternaScreen.DisplayMode;
+import nangorblast.map.MapTheme;
+import nangorblast.world.NangorWorld;
 
 /**
  * Entry point Nangor Blast.
@@ -29,8 +30,7 @@ public final class Main {
                 : flags.contains("--terminal") ? DisplayMode.TERMINAL
                 : DisplayMode.AUTO;
 
-        // TODO integrasi: ganti DemoWorld dengan GameWorld hasil gabungan modul semua anggota.
-        GameWorld world = new DemoWorld();
+        GameWorld world = new NangorWorld(MapTheme.BLUE_RESORT);
         GameManager game = new GameManager(world);
         new GameApp(game, new LanternaScreen(mode)).run();
         System.exit(0);
