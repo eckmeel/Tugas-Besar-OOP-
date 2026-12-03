@@ -39,6 +39,7 @@ import nangorblast.map.render.MapRenderer;
 import nangorblast.map.render.SpriteBatch;
 import nangorblast.map.render.SpriteLayer;
 import nangorblast.player.Player;
+import nangorblast.player.SpawnFinder;
 import nangorblast.powerup.PowerUp;
 import nangorblast.powerup.PowerUpDropper;
 import nangorblast.powerup.PowerUpFactory;
@@ -140,8 +141,9 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
         }
     }
 
+    /** F01.2.1 poin 2: player tidak dapat melewati block, enemy, bomb aktif, Gate tertutup, atau batas map. */
     private boolean canPlayerEnter(Position p) {
-        return map.isWalkable(p) && !bombs.isBombAt(p);
+        return map.isWalkable(p) && !bombs.isBombAt(p) && !enemies.isOccupied(p, null);
     }
 
     @Override
@@ -158,9 +160,19 @@ public class NangorWorld implements GameWorld, EnemyContext, ExplosionContext {
     private void hitPlayer(String source) {
         synchronized (player) {
             if (player.takeDamage(source) && player.isAlive()) {
-                player.respawnAt(player.getSpawnPosition());
+                player.respawnAt(respawnPosition());
             }
         }
+    }
+
+    /**
+     * F01.2.4 poin 3: titik spawn, atau tile kosong terdekat yang dapat
+     * dilalui jika titik spawn sedang ditempati enemy atau bomb.
+     */
+    private Position respawnPosition() {
+        Position spawn = player.getSpawnPosition();
+        return SpawnFinder.nearestFree(spawn, map::isWalkable,
+                p -> enemies.isOccupied(p, null) || bombs.isBombAt(p)).orElse(spawn);
     }
 
     private void fireEnemyDefeated(int score) {
