@@ -3,7 +3,6 @@ package nangorblast.map.validation;
 import nangorblast.map.GameMap;
 import nangorblast.map.MapBlueprint;
 
-/** F00.3 poin 1: map berukuran tepat 14 x 10 tile. */
 public class DimensionRule implements ValidationRule<MapBlueprint> {
 
     @Override

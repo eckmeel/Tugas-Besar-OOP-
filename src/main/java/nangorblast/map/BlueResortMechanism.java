@@ -8,22 +8,6 @@ import java.util.logging.Logger;
 
 import nangorblast.common.Position;
 
-/**
- * Mekanisme Blue Resort (F07.3.2) beserta Aturan Umum Gate.
- *
- * - Water Tile: bisa dilalui, kecepatan player 50% (lewat {@link TileType#WATER}).
- * - Semua Gate dimulai CLOSED.
- * - Setiap kali player MASUK ke tile Switch (Switch mana pun), seluruh Gate
- *   berganti kondisi secara bersamaan, dan kondisi itu bertahan sampai Switch
- *   dimasuki lagi.
- * - Gate yang berubah menjadi CLOSED menunggu tile-nya kosong (state
- *   {@link GateState#CLOSING}); penutupan diselesaikan di {@link #update}.
- *
- * Concurrency: kondisi Gate dibaca thread enemy-loop (cek tile bisa dilalui)
- * dan diubah thread game-loop, jadi disimpan di ConcurrentHashMap dengan
- * kunci yang tetap. Method yang mengubah kondisi di-synchronized agar
- * toggle dan update tidak saling menimpa.
- */
 public class BlueResortMechanism implements MapMechanism {
 
     private static final Logger LOG = Logger.getLogger(BlueResortMechanism.class.getName());
@@ -65,7 +49,6 @@ public class BlueResortMechanism implements MapMechanism {
         }
     }
 
-    /** Ganti kondisi seluruh Gate secara bersamaan (F07.3.2 poin 4-7). */
     public synchronized void toggleGates() {
         gatesOpen = !gatesOpen;
         switchActivations++;
@@ -79,7 +62,6 @@ public class BlueResortMechanism implements MapMechanism {
         LOG.info(() -> "Switch diaktifkan, seluruh Gate " + (gatesOpen ? "OPEN" : "menutup"));
     }
 
-    /** Selesaikan penutupan Gate yang tile-nya sudah kosong. */
     @Override
     public synchronized void update(double dt, TileOccupancy occupancy) {
         if (gatesOpen) {
@@ -106,12 +88,10 @@ public class BlueResortMechanism implements MapMechanism {
         return List.of("Gate: " + state + (waiting > 0 ? " (" + waiting + " menunggu tile kosong)" : ""));
     }
 
-    /** Kondisi Gate di posisi tersebut; posisi yang bukan Gate dianggap CLOSED. */
     public GateState gateState(Position p) {
         return gates.getOrDefault(p, GateState.CLOSED);
     }
 
-    /** True jika Switch terakhir memerintahkan Gate terbuka. */
     public boolean isGatesOpen() {
         return gatesOpen;
     }

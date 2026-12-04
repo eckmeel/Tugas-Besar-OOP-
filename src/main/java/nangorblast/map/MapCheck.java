@@ -7,16 +7,6 @@ import nangorblast.map.render.MapRenderer;
 import nangorblast.map.validation.MapValidator;
 import nangorblast.map.validation.ValidationReport;
 
-/**
- * Alat bantu baris perintah untuk memeriksa file map tanpa menjalankan game:
- * menampilkan layout dan hasil validasi F00.3.
- *
- * <pre>
- *   make map-check                                   (map Blue Resort bawaan)
- *   make map-check MAP=config/maps/invalid/xxx.txt   (file lain)
- * </pre>
- * Exit code 0 jika valid, 1 jika tidak valid, 2 jika file gagal dibaca.
- */
 public final class MapCheck {
 
     private MapCheck() { }

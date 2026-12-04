@@ -3,10 +3,6 @@ package nangorblast.bomb;
 import nangorblast.block.BlastPower;
 import nangorblast.enemy.DamageSource;
 
-/**
- * Jenis bomb (F02.2). Setiap jenis tahu label untuk ditampilkan di layar
- * (F02.3) dan sumber damage yang dikirim ke EnemyController saat meledak.
- */
 public enum BombType implements BlastPower {
     NORMAL("Normal", DamageSource.NORMAL_BOMB),
     PUMPED("Pumped", DamageSource.PUMPED_BOMB),

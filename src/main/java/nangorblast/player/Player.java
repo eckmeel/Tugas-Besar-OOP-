@@ -8,13 +8,6 @@ import nangorblast.common.Direction;
 import nangorblast.common.Position;
 import nangorblast.core.Updatable;
 
-/**
- * Player yang dikendalikan pemain (F01).
- * Kelas ini hanya mengurus
- * status player sendiri: posisi, nyawa, kapasitas bomb, jangkauan, kecepatan,
- * jenis bomb yang dipilih, dan invulnerability.
- */
-
 public class Player implements Updatable {
 
     private static final Logger LOG = Logger.getLogger(Player.class.getName());
@@ -25,10 +18,7 @@ public class Player implements Updatable {
     public static final int MAX_BOMB_CAPACITY = 3;
     public static final int INITIAL_BLAST_RANGE = 1;
     public static final int MAX_BLAST_RANGE = 5;
-
-    /** Kecepatan awal dalam tile per detik. */
     public static final double BASE_SPEED = 4.0;
-    /** Setiap Speed Up menambah 50% kecepatan awal, maksimal 2 kali (+100%). */
     public static final double SPEED_UP_BONUS = 0.5;
     public static final int MAX_SPEED_UPS = 2;
 
@@ -46,25 +36,25 @@ public class Player implements Updatable {
     private boolean remoteUnlocked;
     private BombType selectedBombType;
 
-    /** Sisa waktu kebal dalam detik. Player kebal selama nilainya > 0. */
     private double invulnerableTimer;
-    /** Sisa waktu sebelum player boleh melangkah lagi (diatur oleh speed). */
     private double moveCooldown;
 
+    private final int initialLives;
+
     public Player(Position spawnPosition) {
+        this(spawnPosition, INITIAL_LIVES);
+    }
+
+    public Player(Position spawnPosition, int initialLives) {
         this.spawnPosition = spawnPosition;
+        this.initialLives = Math.max(1, Math.min(MAX_LIVES, initialLives));
         reset();
     }
 
-    // ------------------------------------------------------------------
-    // Siklus permainan
-    // ------------------------------------------------------------------
-
-    /**(F00.4 Restart). */
     public synchronized void reset() {
         position = spawnPosition;
         direction = Direction.DOWN;
-        lives = INITIAL_LIVES;
+        lives = initialLives;
         bombCapacity = INITIAL_BOMB_CAPACITY;
         activeBombs = 0;
         blastRange = INITIAL_BLAST_RANGE;
@@ -75,21 +65,16 @@ public class Player implements Updatable {
         moveCooldown = 0;
     }
 
-    /** Dipanggil setiap tick: kurangi timer kebal dan jeda langkah. */
     @Override
     public synchronized void update(double dt) {
         invulnerableTimer = Math.max(0, invulnerableTimer - dt);
         moveCooldown = Math.max(0, moveCooldown - dt);
     }
 
-    // ------------------------------------------------------------------
-    // F01.2.1 Pergerakan
-    // ------------------------------------------------------------------
-
     public synchronized boolean tryMove(Direction d, Predicate<Position> canEnter, double terrainMultiplier) {
         direction = d;
         if (moveCooldown > 0) {
-            return false; // belum waktunya melangkah sesuai speed
+            return false;
         }
         Position target = position.translate(d);
         if (!canEnter.test(target)) {
@@ -105,28 +90,28 @@ public class Player implements Updatable {
         return tryMove(d, canEnter, 1.0);
     }
 
-    // ------------------------------------------------------------------
-    // F01.2.2 Nyawa dan F01.2.4 Respawn
-    // ------------------------------------------------------------------
+    public synchronized void face(Direction d) {
+        direction = d;
+    }
 
-    /**
-     * @return true jika nyawa benar-benar berkurang.
-     *         {@link #isAlive()}, pemanggil harus memanggil {@link #respawnAt}.
-     */
+    public synchronized boolean isMoveCoolingDown() {
+        return moveCooldown > 0;
+    }
+
+    public synchronized void startMoveCooldown(double terrainMultiplier) {
+        double multiplier = terrainMultiplier > 0 ? terrainMultiplier : 1.0;
+        moveCooldown = 1.0 / (getSpeed() * multiplier);
+    }
+    
     public synchronized boolean takeDamage(String source) {
         if (lives <= 0 || isInvulnerable()) {
             return false;
         }
         lives--;
-        // Langsung kebal supaya tidak kena dua kali sebelum respawn.
         invulnerableTimer = INVULNERABLE_SECONDS;
         LOG.info(() -> "Player terkena " + source + ", sisa nyawa " + lives);
         return true;
     }
-
-    /**
-     * Munculkan player dengan kebal 1,5 detik.
-     */
     public synchronized void respawnAt(Position p) {
         position = p;
         direction = Direction.DOWN;
@@ -134,16 +119,6 @@ public class Player implements Updatable {
         invulnerableTimer = INVULNERABLE_SECONDS;
     }
 
-    // ------------------------------------------------------------------
-    // F01.2.5 Interaksi dengan Bomb dan F02.3 Pemilihan jenis bomb
-    // ------------------------------------------------------------------
-
-    /**
-     * Pilih jenis bomb untuk pemasangan berikutnya. Pilihan berlaku sampai
-     * diganti atau permainan di-restart.
-     *
-     * @return false jika memilih Remote Bomb sebelum mendapat Remote Detonator
-     */
     public synchronized boolean selectBomb(BombType type) {
         if (type == BombType.REMOTE && !remoteUnlocked) {
             return false;
@@ -152,12 +127,6 @@ public class Player implements Updatable {
         return true;
     }
 
-    /**
-     * Ambil satu kapasitas bomb jika masih ada. Dicek dan dikurangi sekaligus
-     * supaya tidak bisa memasang melebihi kapasitas.
-     *
-     * @return false jika kapasitas bomb penuh
-     */
     public synchronized boolean reserveBomb() {
         if (activeBombs >= bombCapacity) {
             return false;
@@ -166,14 +135,9 @@ public class Player implements Updatable {
         return true;
     }
 
-    /** Dipanggil ketika bomb milik player selesai meledak: kapasitas kembali. */
     public synchronized void releaseBomb() {
         activeBombs = Math.max(0, activeBombs - 1);
     }
-
-    // ------------------------------------------------------------------
-    // Efek Power-Up (F06). Mengembalikan false jika sudah maksimum.
-    // ------------------------------------------------------------------
 
     public synchronized boolean addBombCapacity() {
         if (bombCapacity >= MAX_BOMB_CAPACITY) {
@@ -215,10 +179,6 @@ public class Player implements Updatable {
         return true;
     }
 
-    // ------------------------------------------------------------------
-    // Getter
-    // ------------------------------------------------------------------
-
     public synchronized Position getPosition() { return position; }
 
     public Position getSpawnPosition() { return spawnPosition; }
@@ -237,7 +197,6 @@ public class Player implements Updatable {
 
     public synchronized BombType getSelectedBombType() { return selectedBombType; }
 
-    /** Kecepatan sekarang dalam tile per detik. */
     public synchronized double getSpeed() {
         return BASE_SPEED * (1 + SPEED_UP_BONUS * speedUps);
     }

@@ -23,26 +23,10 @@ import nangorblast.core.GameState;
 import nangorblast.core.GameWorld;
 import nangorblast.flow.menu.Menu;
 
-/**
- * Implementasi {@link GameScreen} memakai library Lanterna, supaya input
- * keyboard bisa dibaca secara real-time tanpa menekan Enter.
- *
- * Di Linux/macOS game berjalan langsung di terminal. Di Windows, Lanterna
- * membuka jendela terminal sendiri karena console Windows tidak bisa
- * membaca tombol secara real-time tanpa library native.
- *
- * Method draw di-synchronized karena dipanggil dari thread game-loop dan
- * thread input.
- */
 public class LanternaScreen implements GameScreen {
-
-    /** Cara menampilkan game. */
     public enum DisplayMode {
-        /** Terminal biasa di Linux/macOS, jendela terminal di Windows. */
         AUTO,
-        /** Selalu buka jendela terminal Lanterna. */
         WINDOW,
-        /** Selalu pakai terminal tempat program dijalankan. */
         TERMINAL
     }
 
@@ -78,7 +62,6 @@ public class LanternaScreen implements GameScreen {
         }
         Terminal terminal = ((com.googlecode.lanterna.screen.TerminalScreen) screen).getTerminal();
         if (terminal instanceof SwingTerminalFrame frame) {
-            // Menutup jendela = keluar dari permainan.
             frame.addWindowListener(new WindowAdapter() {
                 @Override
                 public void windowClosed(WindowEvent e) {
@@ -101,10 +84,6 @@ public class LanternaScreen implements GameScreen {
             screen = null;
         }
     }
-
-    // ------------------------------------------------------------------
-    // Input
-    // ------------------------------------------------------------------
 
     @Override
     public Key readKey() {
@@ -141,10 +120,6 @@ public class LanternaScreen implements GameScreen {
             default -> Key.special(Key.Kind.OTHER);
         };
     }
-
-    // ------------------------------------------------------------------
-    // Gambar
-    // ------------------------------------------------------------------
 
     @Override
     public synchronized void drawMenu(Menu<?> menu, String message) {
@@ -234,7 +209,14 @@ public class LanternaScreen implements GameScreen {
         bold(g, TextColor.ANSI.YELLOW_BRIGHT);
         g.putString(4, row + 1, "SKOR AKHIR     : " + game.getScore());
         plain(g, TextColor.ANSI.WHITE);
-        g.putString(4, ROWS - 2, "Tekan Enter untuk kembali ke menu utama.");
+        if (game.isNewRecord()) {
+            bold(g, TextColor.ANSI.YELLOW_BRIGHT);
+            g.putString(4, row + 2, "REKOR BARU!");
+            plain(g, TextColor.ANSI.WHITE);
+        } else {
+            g.putString(4, row + 2, "Rekor level    : " + game.getBestScore());
+        }
+        g.putString(4, ROWS - 2, "Tekan R untuk coba lagi, Enter untuk kembali ke menu utama.");
         end();
     }
 
@@ -243,9 +225,17 @@ public class LanternaScreen implements GameScreen {
         bold(g, TextColor.ANSI.CYAN_BRIGHT);
         g.putString(2, 0, "NANGOR BLAST");
         plain(g, TextColor.ANSI.WHITE);
-        String hud = String.format("Nyawa: %d   Skor: %d   Waktu: %d   Bomb: %s",
-                world.playerLives(), game.getScore(), game.getSecondsLeft(), world.selectedBombLabel());
-        g.putString(2, 1, fit(hud, COLS - 4));
+        boolean coop = world.playerCount() > 1;
+        if (coop) {
+            String players = String.format("P1 Nyawa: %d Bomb: %s   |   P2 Nyawa: %d Bomb: %s",
+                    world.playerLives(0), world.selectedBombLabel(0), world.playerLives(1), world.selectedBombLabel(1));
+            g.putString(2, 1, fit(players, COLS - 4));
+            g.putString(2, 2, fit(String.format("Skor: %d   Waktu: %d", game.getScore(), game.getSecondsLeft()), COLS - 4));
+        } else {
+            String hud = String.format("Nyawa: %d   Skor: %d   Waktu: %d   Bomb: %s",
+                    world.playerLives(), game.getScore(), game.getSecondsLeft(), world.selectedBombLabel());
+            g.putString(2, 1, fit(hud, COLS - 4));
+        }
 
         int row = 3;
         for (String line : world.mapLines()) {
@@ -258,8 +248,93 @@ public class LanternaScreen implements GameScreen {
             row++;
         }
         plain(g, TextColor.ANSI.WHITE);
-        g.putString(2, row + 1, CONTROLS_1);
-        g.putString(2, row + 2, CONTROLS_2);
+        if (coop) {
+            g.putString(2, row + 1, fit(KeyBindings.COOP_HELP.get(0), COLS - 4));
+            g.putString(2, row + 2, fit(KeyBindings.COOP_HELP.get(1), COLS - 4));
+            g.putString(2, row + 3, "P/Esc: pause");
+        } else {
+            g.putString(2, row + 1, CONTROLS_1);
+            g.putString(2, row + 2, CONTROLS_2);
+        }
+        bossLine(g, world, row + 5);
+    }
+
+    private void bossLine(TextGraphics g, GameWorld world, int row) {
+        int max = world.bossMaxHealth();
+        if (max <= 0) {
+            return;
+        }
+        int hp = Math.max(0, world.bossHealth());
+        String bar = "#".repeat(hp) + "-".repeat(Math.max(0, max - hp));
+        String status = hp == 0 ? "boss sudah kalah!"
+                : world.bossVulnerable() ? "LEMAH! Serang sekarang!" : "kebal, tunggu Tail Splash/Tsunami selesai";
+        if (world.bossVulnerable()) {
+            bold(g, TextColor.ANSI.YELLOW_BRIGHT);
+        }
+        g.putString(2, row, fit("Leviathan [" + bar + "] " + hp + "/" + max + "  " + status, COLS - 4));
+        plain(g, TextColor.ANSI.WHITE);
+    }
+
+    @Override
+    public synchronized void drawMapMaker(MapMakerView view) {
+        TextGraphics g = begin();
+        bold(g, TextColor.ANSI.YELLOW_BRIGHT);
+        g.putString(2, 0, "MAP MAKER");
+        plain(g, TextColor.ANSI.WHITE);
+        int top = 2;
+        for (int y = 0; y < view.rows().size(); y++) {
+            String line = view.rows().get(y);
+            for (int x = 0; x < line.length(); x++) {
+                int col = 4 + x * 3;
+                boolean here = x == view.cursorX() && y == view.cursorY();
+                if (here) {
+                    bold(g, TextColor.ANSI.YELLOW_BRIGHT);
+                    g.setCharacter(col - 1, top + y, '[');
+                    g.setCharacter(col + 1, top + y, ']');
+                }
+                g.setForegroundColor(colorOf(line.charAt(x)));
+                g.setCharacter(col, top + y, line.charAt(x));
+                plain(g, TextColor.ANSI.WHITE);
+            }
+        }
+        int px = 47;
+        bold(g, TextColor.ANSI.CYAN_BRIGHT);
+        g.putString(px, top, "ISI (Q/E)");
+        for (int i = 0; i < view.palette().size(); i++) {
+            boolean selected = i == view.brushIndex();
+            char c = view.palette().get(i);
+            if (selected) {
+                bold(g, TextColor.ANSI.YELLOW_BRIGHT);
+            } else {
+                plain(g, TextColor.ANSI.WHITE);
+            }
+            g.putString(px, top + 1 + i, selected ? ">" : " ");
+            g.setForegroundColor(colorOf(c));
+            g.setCharacter(px + 2, top + 1 + i, c);
+            g.setForegroundColor(selected ? TextColor.ANSI.YELLOW_BRIGHT : TextColor.ANSI.WHITE);
+            String label = view.labels().get(i).replace("Power-Up ", "");
+            g.putString(px + 4, top + 1 + i, fit(label, COLS - px - 5));
+        }
+        int row = top + view.rows().size() + 1;
+        plain(g, TextColor.ANSI.WHITE);
+        g.putString(2, row++, fit("Kursor: kolom " + (view.cursorX() + 1) + " baris " + (view.cursorY() + 1)
+                + "   Isi: " + view.brush() + " " + view.brushLabel(), 46));
+        row = Math.max(row, top + view.palette().size() + 2);
+        if (!view.status().isEmpty()) {
+            plain(g, view.error() ? TextColor.ANSI.RED_BRIGHT : TextColor.ANSI.GREEN_BRIGHT);
+            g.putString(2, row++, fit(view.status(), COLS - 4));
+        }
+        plain(g, view.error() ? TextColor.ANSI.RED : TextColor.ANSI.WHITE);
+        int room = ROWS - MapMakerView.CONTROLS.size() - row;
+        for (String d : view.details().stream().limit(Math.max(0, room)).toList()) {
+            g.putString(4, row++, fit("- " + d, COLS - 6));
+        }
+        plain(g, TextColor.ANSI.WHITE);
+        row = ROWS - MapMakerView.CONTROLS.size();
+        for (String c : MapMakerView.CONTROLS) {
+            g.putString(2, row++, c);
+        }
+        end();
     }
 
     private void drawLogo(TextGraphics g, int top) {
@@ -277,14 +352,15 @@ public class LanternaScreen implements GameScreen {
         g.putString(2, top + logo.length + 1, "Bantu Deeper menetralkan makhluk anomali di Nangor Falls!");
     }
 
-    /** Warna setiap simbol legenda F07.2. */
     private static TextColor colorOf(char c) {
         return switch (c) {
             case '#' -> TextColor.ANSI.WHITE;
             case 'D', 'R' -> TextColor.ANSI.YELLOW;
             case 'P' -> TextColor.ANSI.GREEN_BRIGHT;
+            case '2' -> TextColor.ANSI.YELLOW_BRIGHT;
             case 'E' -> TextColor.ANSI.RED_BRIGHT;
             case 'B' -> TextColor.ANSI.MAGENTA_BRIGHT;
+            case 'b' -> TextColor.ANSI.YELLOW_BRIGHT;
             case 'X' -> TextColor.ANSI.CYAN_BRIGHT;
             case 'W', 'I' -> TextColor.ANSI.BLUE_BRIGHT;
             case 'S', 'G', 'g' -> TextColor.ANSI.CYAN;

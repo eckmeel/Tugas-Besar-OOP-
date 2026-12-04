@@ -3,7 +3,6 @@ package nangorblast.enemy.normal;
 import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 
-/** Patrol Enemy: selalu bergerak mengikuti jalur patrol (F05.2 poin 1). */
 public class PatrolEnemy extends NormalEnemy {
 
     public PatrolEnemy(Position spawn, PatrolPath path) {

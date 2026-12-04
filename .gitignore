@@ -1,4 +1,4 @@
-# ===== Build output =====
+
 build/
 bin/
 out/
@@ -9,12 +9,10 @@ target/
 *.war
 *.log
 
-# ===== Gradle / Maven =====
 .gradle/
 .mvn/wrapper/maven-wrapper.jar
 dependency-reduced-pom.xml
 
-# ===== IDE =====
 .idea/
 *.iml
 *.iws
@@ -28,17 +26,16 @@ dependency-reduced-pom.xml
 nbproject/
 *.swp
 
-# ===== OS =====
+
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# ===== Library hasil unduhan (make deps) dan log permainan =====
-lib/
 logs/
 
-# ===== Misc =====
 *.tmp
 *.bak
 hs_err_pid*
 replay_pid*
+
+highscores.properties

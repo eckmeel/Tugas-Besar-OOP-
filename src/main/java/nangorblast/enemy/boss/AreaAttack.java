@@ -6,13 +6,7 @@ import java.util.function.BiPredicate;
 import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 
-/**
- * Serangan area statis yang cukup didefinisikan lewat "bentuk" area-nya.
- * Dipakai untuk mayoritas serangan boss (Fire Breath, Wing Gust, Tsunami, ...).
- */
 public class AreaAttack implements AttackPattern {
-
-    /** Fungsi bentuk area; {@code target} = posisi player saat Warning dimulai. */
     @FunctionalInterface
     public interface Shape {
         Set<Position> tiles(Boss boss, EnemyContext ctx, Position target);
@@ -32,7 +26,6 @@ public class AreaAttack implements AttackPattern {
         this.shape = shape;
     }
 
-    /** Tandai bahwa boss rentan setelah serangan ini. */
     public AreaAttack vulnerableAfter() {
         this.vulnerable = true;
         return this;

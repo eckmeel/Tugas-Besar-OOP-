@@ -14,12 +14,6 @@ import nangorblast.map.MapSymbols;
 import nangorblast.map.MapTheme;
 import nangorblast.map.TileType;
 
-/**
- * Setiap simbol layout harus sesuai legenda F07.2 dan dipakai oleh tipe map
- * ini. Simbol khusus tipe map lain (misalnya 'R' atau 'H' di Blue Resort),
- * simbol yang hanya muncul saat permainan ('*', '!'), dan Gate OPEN di
- * kondisi awal ('g', karena Gate wajib dimulai CLOSED) ditolak.
- */
 public class SymbolRule implements ValidationRule<MapBlueprint> {
 
     private static final String BASE = "#D.X";

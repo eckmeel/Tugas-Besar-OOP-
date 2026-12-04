@@ -3,15 +3,6 @@ package nangorblast.map.validation;
 import java.util.List;
 import java.util.logging.Logger;
 
-/**
- * Kumpulan aturan validasi yang dijalankan berurutan (Generics: bisa dipakai
- * untuk tipe apa pun, di sini dipakai untuk {@code MapBlueprint}).
- *
- * Jika aturan kritis menghasilkan kesalahan, aturan sesudahnya tidak
- * dijalankan.
- *
- * @param <T> tipe objek yang divalidasi
- */
 public class RuleSet<T> {
 
     private static final Logger LOG = Logger.getLogger(RuleSet.class.getName());

@@ -2,10 +2,6 @@ package nangorblast.block;
 
 import nangorblast.common.Position;
 
-/**
- * Indestructible Block '#' (F04.2.1): tidak dapat dihancurkan, menghalangi
- * pergerakan, menghentikan Explosion, dan tidak dapat ditempati bomb.
- */
 public class IndestructibleBlock extends Block {
 
     public static final char SYMBOL = '#';

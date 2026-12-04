@@ -1,0 +1,11 @@
+; Nangor Blast - Blue Resort level Hard
+##############
+#P.D.W.D.#.DX#
+#.#D#W#.#D.#.#
+#.E.SWG.D..E.#
+###W#W###D#..#
+#.D.WE..#.D..#
+#D#.G.#.W.#B.#
+#..DS.E.W.D..#
+#E.D#.D.D...D#
+##############

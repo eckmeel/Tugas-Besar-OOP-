@@ -14,13 +14,8 @@ import nangorblast.enemy.normal.NormalEnemy;
 import nangorblast.enemy.normal.PatrolEnemy;
 import nangorblast.enemy.normal.PatrolPath;
 
-/**
- * Factory pattern: satu-satunya tempat yang tahu kelas konkret enemy.
- * Loader map (F00/F07) cukup memanggil factory ini saat membaca simbol 'E' / 'B'.
- */
 public final class EnemyFactory {
 
-    /** Perilaku Normal Enemy. */
     public enum Behavior { PATROL, CHASE }
 
     private EnemyFactory() { }

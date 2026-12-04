@@ -1,21 +1,12 @@
 package nangorblast.enemy;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import nangorblast.common.Direction;
 import nangorblast.common.Position;
 
-/**
- * Kelas dasar semua musuh (Normal Enemy dan Boss Enemy).
- *
- * Menggunakan Template Method: {@link #update(double, EnemyContext)} bersifat
- * final dan mengatur alur umum (cek aktif, perilaku spesifik, cek kontak),
- * sedangkan perilaku spesifik diisi subclass lewat {@link #tick}.
- *
- * Method yang mengubah state di-synchronized karena enemy di-update oleh
- * thread "enemy-loop" sementara damage bisa datang dari thread bomb/explosion.
- */
 public abstract class Enemy {
 
     private static final AtomicInteger SEQ = new AtomicInteger();
@@ -45,28 +36,20 @@ public abstract class Enemy {
         this.scoreValue = scoreValue;
     }
 
-    /** Dipanggil game loop setiap tick. {@code dt} dalam detik. */
     public final synchronized void update(double dt, EnemyContext ctx) {
         if (!active) {
             return;
         }
         tick(dt, ctx);
-        if (active && position.equals(ctx.playerPosition())) {
-            ctx.damagePlayer(id + ":contact");
+        if (active) {
+            ctx.damagePlayersAt(List.of(position), id + ":contact");
         }
     }
 
-    /** Perilaku spesifik per jenis enemy. */
     protected abstract void tick(double dt, EnemyContext ctx);
 
-    /** Simbol untuk dicetak di map (lihat legenda F07.2). */
     public abstract char symbol();
 
-    /**
-     * Terima damage dari explosion.
-     *
-     * @return true jika damage benar-benar diterima
-     */
     public synchronized boolean takeDamage(DamageSource source) {
         if (!active || !canBeDamaged()) {
             return false;
@@ -81,12 +64,10 @@ public abstract class Enemy {
         return true;
     }
 
-    /** Hook: apakah enemy saat ini bisa menerima damage. */
     protected boolean canBeDamaged() {
         return true;
     }
 
-    /** Hook: besar damage dari sumber tertentu. */
     protected int damageFrom(DamageSource source) {
         return 1;
     }
@@ -95,15 +76,10 @@ public abstract class Enemy {
 
     protected void onDefeated() { }
 
-    /**
-     * Enemy lanjutan yang muncul setelah enemy ini kalah
-     * (dipakai Cerberus -> Altair).
-     */
     public Optional<Enemy> nextStage() {
         return Optional.empty();
     }
 
-    /** Kembalikan ke kondisi awal (F00.4 Restart). */
     public final synchronized void reset() {
         position = spawnPosition;
         health = initialHealth;
@@ -116,7 +92,6 @@ public abstract class Enemy {
 
     protected void onReset() { }
 
-    /** Hitung jumlah langkah tile yang boleh diambil di tick ini sesuai speed. */
     protected int consumeSteps(double dt) {
         moveProgress += dt * speed;
         int steps = (int) moveProgress;
@@ -124,7 +99,6 @@ public abstract class Enemy {
         return steps;
     }
 
-    /** Coba bergerak satu tile; gagal jika tile terhalang atau ditempati enemy lain. */
     protected boolean tryMove(Direction d, EnemyContext ctx) {
         direction = d;
         Position target = position.translate(d);
@@ -135,7 +109,6 @@ public abstract class Enemy {
         return false;
     }
 
-    // ----- getters -----
 
     public String getId() { return id; }
 

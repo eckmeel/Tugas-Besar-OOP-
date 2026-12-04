@@ -5,7 +5,6 @@ import java.util.List;
 
 import nangorblast.common.Position;
 
-/** F05.3.3 Boss Blue Resort - Leviathan. Rentan setelah Tail Splash dan Tsunami. */
 public class Leviathan extends Boss {
 
     private final List<AttackPattern> patterns;

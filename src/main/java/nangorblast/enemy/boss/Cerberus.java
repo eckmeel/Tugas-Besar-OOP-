@@ -6,10 +6,6 @@ import java.util.Optional;
 import nangorblast.common.Position;
 import nangorblast.enemy.Enemy;
 
-/**
- * F05.3.6 Boss Black Fortress - Cerberus (4 health, 250 skor).
- * Rentan setelah Missile Barrage atau Laser Sweep. Setelah kalah, Altair muncul.
- */
 public class Cerberus extends Boss {
 
     public static final int HEALTH = 4;

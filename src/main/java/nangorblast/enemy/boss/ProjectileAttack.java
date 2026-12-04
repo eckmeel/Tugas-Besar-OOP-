@@ -9,11 +9,6 @@ import nangorblast.common.Direction;
 import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 
-/**
- * Leviathan - Bubble Attack: projectile bergerak horizontal/vertikal menuju
- * posisi target dan berhenti ketika mengenai Block atau mencapai target.
- * Fase 2: 2 gelembung ke 2 target berbeda.
- */
 public class ProjectileAttack implements AttackPattern {
 
     @Override

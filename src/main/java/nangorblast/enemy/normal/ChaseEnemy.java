@@ -6,12 +6,6 @@ import java.lang.System.Logger.Level;
 import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 
-/**
- * Chase Enemy (F05.2 poin 2-5).
- * PATROL ketika player di luar jarak deteksi, CHASE ketika player berada
- * dalam jarak deteksi (default 3 tile, jarak Manhattan). Saat kembali ke
- * PATROL, enemy berjalan kembali ke waypoint patrol terdekat.
- */
 public class ChaseEnemy extends NormalEnemy {
 
     public enum Mode { PATROL, CHASE }
@@ -38,7 +32,7 @@ public class ChaseEnemy extends NormalEnemy {
         int steps = consumeSteps(dt);
         for (int i = 0; i < steps; i++) {
             if (mode == Mode.CHASE) {
-                stepTowards(ctx.playerPosition(), ctx);
+                stepTowards(ctx.nearestPlayer(position), ctx);
             } else {
                 patrolStep(ctx);
             }
@@ -47,7 +41,7 @@ public class ChaseEnemy extends NormalEnemy {
     }
 
     private void updateMode(EnemyContext ctx) {
-        boolean inRange = position.manhattan(ctx.playerPosition()) <= detectionRange;
+        boolean inRange = position.manhattan(ctx.nearestPlayer(position)) <= detectionRange;
         Mode next = inRange ? Mode.CHASE : Mode.PATROL;
         if (next != mode) {
             LOG.log(Level.DEBUG, "{0} {1} -> {2}", getId(), mode, next);

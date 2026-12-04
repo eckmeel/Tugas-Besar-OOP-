@@ -4,15 +4,6 @@ import java.nio.file.Path;
 import java.util.function.Function;
 
 import nangorblast.enemy.BossType;
-
-/**
- * Tipe map beserta konfigurasinya: file layout, boss, simbol khusus, dan
- * mekanisme lingkungan.
- *
- * Kelompok kami hanya mengimplementasikan Blue Resort (F07.1 poin 6), jadi
- * enum ini hanya berisi satu tipe. Bentuk enum dipertahankan supaya semua
- * konfigurasi map ada di satu tempat dan tidak tersebar sebagai hardcode.
- */
 public enum MapTheme {
 
     BLUE_RESORT("Blue Resort",
@@ -43,22 +34,18 @@ public enum MapTheme {
         return displayName;
     }
 
-    /** Lokasi file layout, relatif terhadap folder root repository. */
     public Path layoutPath() {
         return layoutPath;
     }
 
-    /** Boss untuk map ini, dipakai {@code EnemySpawner} milik F05. */
     public BossType bossType() {
         return bossType;
     }
 
-    /** Simbol terrain tambahan yang boleh muncul di layout map ini. */
     public boolean allowsSpecialSymbol(char c) {
         return specialSymbols.indexOf(c) >= 0;
     }
 
-    /** Simbol mekanisme yang wajib ada minimal satu (F07.1 poin 4). */
     public String requiredSymbols() {
         return requiredSymbols;
     }

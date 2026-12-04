@@ -7,7 +7,6 @@ import java.util.Set;
 import nangorblast.common.Position;
 import nangorblast.enemy.EnemyContext;
 
-/** F05.3.2 Boss Green Garden - Draco. Rentan setelah Fire Breath dan Swoop. */
 public class Draco extends Boss {
 
     private final List<AttackPattern> patterns;

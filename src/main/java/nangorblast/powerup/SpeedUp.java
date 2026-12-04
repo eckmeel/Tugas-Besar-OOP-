@@ -3,7 +3,6 @@ package nangorblast.powerup;
 import nangorblast.common.Position;
 import nangorblast.player.Player;
 
-/** Speed Up: kecepatan +50% dari kecepatan awal, maksimal +100%. */
 public class SpeedUp extends PowerUp {
 
     public SpeedUp(Position position) {

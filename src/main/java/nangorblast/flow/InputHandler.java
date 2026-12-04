@@ -9,14 +9,6 @@ import nangorblast.core.exception.InvalidInputException;
 import nangorblast.flow.menu.Menu;
 import nangorblast.flow.menu.PauseChoice;
 
-/**
- * Membaca keyboard selama satu sesi permainan di thread "input" (F09.3 User Input).
- *
- * Arti tombol bergantung pada state:
- * - PLAYING: tombol gerak/bomb diteruskan ke GameManager, P/Esc menjeda.
- * - PAUSED : memilih menu pause (lanjut, restart, menu utama).
- * - WIN/LOSE: Enter kembali ke menu utama.
- */
 public class InputHandler implements Runnable {
 
     private static final Logger LOG = Logger.getLogger(InputHandler.class.getName());
@@ -29,6 +21,7 @@ public class InputHandler implements Runnable {
 
     private volatile boolean sessionOver;
     private volatile boolean windowClosed;
+    private volatile boolean retryRequested;
 
     public InputHandler(GameManager game, GameScreen screen, KeyBindings bindings, Menu<PauseChoice> pauseMenu) {
         this.game = game;
@@ -67,7 +60,7 @@ public class InputHandler implements Runnable {
             }
             return;
         }
-        bindings.commandFor(key).ifPresent(game::submit);
+        bindings.actionFor(key).ifPresent(game::submit);
     }
 
     private void onPaused(Key key) {
@@ -88,7 +81,10 @@ public class InputHandler implements Runnable {
     }
 
     private void onGameOver(Key key) {
-        if (key.kind() == Key.Kind.ENTER) {
+        if (key.is('r')) {
+            retryRequested = true;
+            finish();
+        } else if (key.kind() == Key.Kind.ENTER) {
             finish();
         }
     }
@@ -107,12 +103,14 @@ public class InputHandler implements Runnable {
         }
     }
 
-    /** True jika sesi berakhir karena jendela/terminal ditutup. */
     public boolean isWindowClosed() {
         return windowClosed;
     }
 
-    /** Dipakai jika state berubah ke MENU dari luar thread input. */
+    public boolean isRetryRequested() {
+        return retryRequested && !windowClosed;
+    }
+
     public boolean isSessionOver() {
         return sessionOver || game.getState() == GameState.MENU;
     }

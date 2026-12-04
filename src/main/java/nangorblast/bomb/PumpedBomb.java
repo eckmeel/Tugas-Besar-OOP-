@@ -3,12 +3,6 @@ package nangorblast.bomb;
 import nangorblast.common.Position;
 import nangorblast.player.Player;
 
-/**
- * PumpedBomb (F02.2.2): 
- * meledak 4,5 detik setelah dipasang,
- * jangkauan 2 tile lebih jauh dari Normal Bomb (maksimal 7), dan dapat
- * menghancurkan Reinforced Block.
- */
 public class PumpedBomb extends Bomb {
 
     public static final double FUSE = 4.5;

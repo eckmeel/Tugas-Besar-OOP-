@@ -6,10 +6,6 @@ import java.util.Set;
 import nangorblast.common.Direction;
 import nangorblast.common.Position;
 
-/**
- * Satu aktivasi serangan boss. Arah dan target dikunci ketika Warning dimulai
- * dan tidak berubah sampai serangan selesai (F05.3.1 poin 5).
- */
 public final class AttackPlan {
 
     private final AttackPattern pattern;
@@ -34,15 +30,12 @@ public final class AttackPlan {
 
     public Position target() { return target; }
 
-    /** Tile yang ditandai '!' selama Warning. */
     public Set<Position> warningTiles() { return warningTiles; }
 
-    /** Tile yang sedang memberi damage selama serangan aktif. */
     public Set<Position> hitTiles() { return hitTiles; }
 
     void setHitTiles(Set<Position> tiles) { this.hitTiles = Set.copyOf(tiles); }
 
-    /** Jalur pergerakan (projectile / swoop / jump) jika ada. */
     List<List<Position>> paths() { return paths; }
 
     AttackPlan withPaths(List<List<Position>> p) {
@@ -50,7 +43,6 @@ public final class AttackPlan {
         return this;
     }
 
-    /** Player hanya kena 1 damage per aktivasi (F01.2.2 poin 2). */
     boolean isPlayerHit() { return playerHit; }
 
     void markPlayerHit() { this.playerHit = true; }

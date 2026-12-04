@@ -1,12 +1,5 @@
 package nangorblast.core;
 
-/**
- * Kondisi permainan (F09.2).
- *
- * Setiap state tahu ke state mana saja ia boleh berpindah. GameManager selalu
- * mengecek {@link #canTransitionTo(GameState)} sebelum mengganti state,
- * jadi perpindahan yang tidak masuk akal (misal MENU langsung ke WIN) ditolak.
- */
 public enum GameState {
     MENU,
     PLAYING,

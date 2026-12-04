@@ -4,10 +4,6 @@ import nangorblast.block.DestructibleBlock;
 import nangorblast.block.IndestructibleBlock;
 import nangorblast.map.MapBlueprint;
 
-/**
- * F07.1 poin 3-4: map punya Indestructible dan Destructible Block, serta
- * tile mekanisme lingkungan khas tipe map (Blue Resort: W, S, G).
- */
 public class ContentRule implements ValidationRule<MapBlueprint> {
 
     @Override

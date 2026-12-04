@@ -1,6 +1,5 @@
 package nangorblast.common;
 
-/** Empat arah gerak / arah hadap. */
 public enum Direction {
     UP(0, -1), DOWN(0, 1), LEFT(-1, 0), RIGHT(1, 0);
 
@@ -29,7 +28,6 @@ public enum Direction {
         };
     }
 
-    /** Arah tegak lurus (searah jarum jam). */
     public Direction clockwise() {
         return switch (this) {
             case UP -> RIGHT;
@@ -39,10 +37,6 @@ public enum Direction {
         };
     }
 
-    /**
-     * Arah dominan dari {@code from} menuju {@code to}. Jika kedua posisi sama,
-     * kembalikan {@code fallback}.
-     */
     public static Direction towards(Position from, Position to, Direction fallback) {
         int dx = to.x() - from.x();
         int dy = to.y() - from.y();

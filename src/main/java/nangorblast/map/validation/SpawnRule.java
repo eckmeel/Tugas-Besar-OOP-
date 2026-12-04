@@ -12,15 +12,6 @@ import nangorblast.map.MapBlueprint;
 import nangorblast.map.MapCoords;
 import nangorblast.map.TileType;
 
-/**
- * F00.3 poin 4: seluruh titik spawn berada pada tile yang dapat dilalui dan
- * tidak saling menempati.
- *
- * "Dapat dilalui" dicek terhadap terrain di bawah spawn pada kondisi awal:
- * bukan block, bukan Gate (Gate dimulai CLOSED), dan berada di dalam map.
- * Spawn di pintu keluar juga ditolak supaya Player tidak langsung berada di
- * tujuan dan Enemy tidak menghalangi Exit sejak awal.
- */
 public class SpawnRule implements ValidationRule<MapBlueprint> {
 
     @Override
@@ -64,7 +55,7 @@ public class SpawnRule implements ValidationRule<MapBlueprint> {
         }
         Optional<TileType> tile = TileType.fromSymbol(c);
         if (tile.isEmpty()) {
-            return; // simbol tak dikenal sudah dilaporkan SymbolRule
+            return; 
         }
         if (!tile.get().isPassableByDefault()) {
             report.error(label + " di Gate CLOSED (" + where + ").");
